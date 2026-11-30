@@ -39,7 +39,7 @@ After changing `src/config/schema.ts`, run `pnpm run generate:schema`.
 
 `pnpm run probe` generates and typechecks wrappers for every published
 `@aws-sdk/client-*` package in a throwaway project (about a minute); the
-"Probe All AWS Clients" workflow runs it on pull requests, weekly and on demand,
+"Probe All AWS Clients" workflow runs it on pushes to main, pull requests, weekly and on demand,
 and opens an issue when a weekly run fails.
 
 ## Releasing

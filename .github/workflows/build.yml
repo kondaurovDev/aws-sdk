@@ -43,3 +43,6 @@ jobs:
 
       - name: Test
         run: pnpm run test
+
+      - name: Guard hook tests
+        run: node --test .claude/hooks/guard.test.ts

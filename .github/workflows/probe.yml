@@ -4,6 +4,8 @@ name: Probe All AWS Clients
 # package, so a change in the SDK's declaration files shows up here before a
 # user hits it.
 on:
+  push:
+    branches: [main]
   pull_request:
     branches: [main]
   schedule:

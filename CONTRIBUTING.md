@@ -45,6 +45,5 @@ and opens an issue when a weekly run fails.
 ## Releasing
 
 Releases go through [changesets](https://github.com/changesets/changesets): add
-one with `pnpm changeset`, merge, then merge the release PR it opens. The repo
-is in pre-release mode (`next` tag); run `pnpm changeset pre exit` to release
-2.0.0 as `latest`.
+one with `pnpm changeset`, push it to `main`, then merge the release pull request
+it opens. Merging that one publishes.

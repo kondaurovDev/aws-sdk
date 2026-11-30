@@ -12,4 +12,4 @@ paths:
 - pnpm forwards `--` to the script, so `pnpm run probe --version x` takes no separator. With one, every scheduled run failed for two months.
 - The probe checks the latest `@aws-sdk/client-*` against the Effect version of the `effect` catalog in `pnpm-workspace.yaml`. A weekly run that fails opens an issue, or comments on the open one.
 - GitHub disables scheduled workflows after 60 days without activity: `gh workflow enable probe.yml`.
-- Publish opens the release pull request from the changesets; merging that one publishes.
+- Publish opens the release pull request from the changesets; merging that one publishes. It also dispatches Build and Probe on the release branch, because the checks of a pull request opened by the bot wait for a manual approval.

@@ -17,6 +17,8 @@ jobs:
       contents: write
       pull-requests: write
       id-token: write
+    outputs:
+      release-pr: ${{ steps.changesets.outputs.pullRequestNumber }}
     steps:
       # Credentials are kept: the changesets action pushes the release branch
       - name: Checkout
@@ -38,3 +40,22 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           NPM_CONFIG_PROVENANCE: true
+
+  # The checks of a pull request opened with GITHUB_TOKEN wait for a manual
+  # approval. Dispatched runs do not, and report on the same commit.
+  check-release:
+    name: Check the release pull request
+    needs: publish
+    if: needs.publish.outputs.release-pr != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Start Build and Probe on the release branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh workflow run build.yml --ref changeset-release/main
+          gh workflow run probe.yml --ref changeset-release/main

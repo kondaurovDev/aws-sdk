@@ -21,7 +21,9 @@ const buckets = (...names: Array<string>) =>
 describe("s3", () => {
   it("returns the command output", async () => {
     const output = await Effect.runPromise(
-      s3.send("list_buckets").pipe(Effect.provide(s3.S3Client.layer(fakeAws(async () => buckets("first", "second")))))
+      s3
+        .send("list_buckets")
+        .pipe(Effect.provide(s3.S3Client.layer(fakeAws(async () => buckets("first", "second")))))
     )
 
     expect(output.Buckets?.map((bucket) => bucket.Name)).toEqual(["first", "second"])
@@ -29,10 +31,14 @@ describe("s3", () => {
 
   it("fails with the tagged error of a documented exception", async () => {
     const error = await Effect.runPromise(
-      s3.send("create_bucket", { Bucket: "taken" }).pipe(
-        Effect.flip,
-        Effect.provide(s3.S3Client.layer(fakeAws(async () => s3Error(409, "BucketAlreadyExists"))))
-      )
+      s3
+        .send("create_bucket", { Bucket: "taken" })
+        .pipe(
+          Effect.flip,
+          Effect.provide(
+            s3.S3Client.layer(fakeAws(async () => s3Error(409, "BucketAlreadyExists")))
+          )
+        )
     )
 
     expect(error).toBeInstanceOf(s3.BucketAlreadyExists)
@@ -47,7 +53,9 @@ describe("s3", () => {
       request.method === "PUT" ? s3Error(409, "BucketAlreadyOwnedByYou") : buckets("mine")
     )
 
-    const names = await Effect.runPromise(ensureBucket("mine").pipe(Effect.provide(s3.S3Client.layer(fakeAws(handle)))))
+    const names = await Effect.runPromise(
+      ensureBucket("mine").pipe(Effect.provide(s3.S3Client.layer(fakeAws(handle))))
+    )
 
     expect(names).toEqual(["mine"])
     expect(handle).toHaveBeenCalledTimes(2)
@@ -71,10 +79,12 @@ describe("s3", () => {
   it("raises exceptions not documented for the command as the catch-all with their code", async () => {
     // list_buckets documents no exceptions; AccessDenied is modeled for S3
     const error = await Effect.runPromise(
-      s3.send("list_buckets").pipe(
-        Effect.flip,
-        Effect.provide(s3.S3Client.layer(fakeAws(async () => s3Error(403, "AccessDenied"))))
-      )
+      s3
+        .send("list_buckets")
+        .pipe(
+          Effect.flip,
+          Effect.provide(s3.S3Client.layer(fakeAws(async () => s3Error(403, "AccessDenied"))))
+        )
     )
 
     expect(error).toBeInstanceOf(s3.S3Error)
@@ -85,10 +95,12 @@ describe("s3", () => {
 
   it("raises exceptions unknown to the SDK model as the catch-all", async () => {
     const error = await Effect.runPromise(
-      s3.send("get_object", { Bucket: "b", Key: "k" }).pipe(
-        Effect.flip,
-        Effect.provide(s3.S3Client.layer(fakeAws(async () => s3Error(400, "BrandNewErrorCode"))))
-      )
+      s3
+        .send("get_object", { Bucket: "b", Key: "k" })
+        .pipe(
+          Effect.flip,
+          Effect.provide(s3.S3Client.layer(fakeAws(async () => s3Error(400, "BrandNewErrorCode"))))
+        )
     )
 
     expect(error._tag === "S3Error" && error.code).toBe("BrandNewErrorCode")
@@ -96,9 +108,11 @@ describe("s3", () => {
   })
 
   it("turns failures outside the service model into defects", async () => {
-    const layer = s3.S3Client.layer(fakeAws(async () => {
-      throw Object.assign(new Error("socket hang up"), { code: "ECONNRESET" })
-    }))
+    const layer = s3.S3Client.layer(
+      fakeAws(async () => {
+        throw Object.assign(new Error("socket hang up"), { code: "ECONNRESET" })
+      })
+    )
 
     const exit = await Effect.runPromiseExit(s3.send("list_buckets").pipe(Effect.provide(layer)))
 
@@ -108,10 +122,12 @@ describe("s3", () => {
 
   it("aborts the HTTP request when interrupted", async () => {
     let signal: AbortSignal | undefined
-    const layer = s3.S3Client.layer(fakeAws((_, abortSignal) => {
-      signal = abortSignal
-      return new Promise(() => {})
-    }))
+    const layer = s3.S3Client.layer(
+      fakeAws((_, abortSignal) => {
+        signal = abortSignal
+        return new Promise(() => {})
+      })
+    )
 
     const result = await Effect.runPromise(
       s3.send("list_buckets").pipe(Effect.timeoutOption("50 millis"), Effect.provide(layer))
@@ -156,10 +172,9 @@ describe("s3", () => {
     const client = new S3Sdk.S3Client(fakeAws(async () => s3Error(404, "NoSuchBucket")))
 
     const error = await Effect.runPromise(
-      s3.send("list_objects_v2", { Bucket: "missing" }).pipe(
-        Effect.flip,
-        Effect.provide(Layer.succeed(s3.S3Client, client))
-      )
+      s3
+        .send("list_objects_v2", { Bucket: "missing" })
+        .pipe(Effect.flip, Effect.provide(Layer.succeed(s3.S3Client, client)))
     )
 
     expect(error._tag).toBe("NoSuchBucket")
@@ -193,7 +208,11 @@ describe("dynamodb", () => {
   it("recovers from a documented exception (examples/demo/src/main.ts)", async () => {
     const item = await Effect.runPromise(
       getItem("missing", "1").pipe(
-        Effect.provide(withTable(async () => dynamodbError("ResourceNotFoundException", "Requested resource not found")))
+        Effect.provide(
+          withTable(async () =>
+            dynamodbError("ResourceNotFoundException", "Requested resource not found")
+          )
+        )
       )
     )
 
@@ -202,10 +221,16 @@ describe("dynamodb", () => {
 
   it("fails with a tagged error carrying the SDK exception", async () => {
     const error = await Effect.runPromise(
-      dynamodb.send("put_item", { TableName: "users", Item: { id: { S: "1" } } }).pipe(
-        Effect.flip,
-        Effect.provide(withTable(async () => dynamodbError("ConditionalCheckFailedException", "The conditional request failed")))
-      )
+      dynamodb
+        .send("put_item", { TableName: "users", Item: { id: { S: "1" } } })
+        .pipe(
+          Effect.flip,
+          Effect.provide(
+            withTable(async () =>
+              dynamodbError("ConditionalCheckFailedException", "The conditional request failed")
+            )
+          )
+        )
     )
 
     expect(error._tag).toBe("ConditionalCheckFailedException")
@@ -219,7 +244,10 @@ describe("layer", () => {
       Effect.gen(function* () {
         const s3Client = yield* s3.S3Client
         const dynamodbClient = yield* dynamodb.DynamoDBClient
-        return [yield* Effect.promise(() => s3Client.config.region()), yield* Effect.promise(() => dynamodbClient.config.region())]
+        return [
+          yield* Effect.promise(() => s3Client.config.region()),
+          yield* Effect.promise(() => dynamodbClient.config.region())
+        ]
       }).pipe(Effect.provide(layer({ s3: { region: "eu-central-1" } })))
     )
 

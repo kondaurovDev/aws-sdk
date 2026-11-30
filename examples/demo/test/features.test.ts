@@ -5,7 +5,15 @@ import { Cause, Effect, Exit, Layer, Stream } from "effect"
 
 import { dynamodb, dynamodb_document, layer, s3 } from "../src/generated/index.js"
 import { listKeys } from "../src/main.js"
-import { dynamodbError, dynamodbJson, fakeAws, requestJson, s3Error, s3Xml, type Handle } from "./fake-aws.js"
+import {
+  dynamodbError,
+  dynamodbJson,
+  fakeAws,
+  requestJson,
+  s3Error,
+  s3Xml,
+  type Handle
+} from "./fake-aws.js"
 
 const listing = (keys: ReadonlyArray<string>, nextToken?: string) =>
   s3Xml(
@@ -23,7 +31,9 @@ describe("paginate", () => {
       request.query["continuation-token"] === "t1" ? listing(["c"]) : listing(["a", "b"], "t1")
     )
 
-    const keys = await Effect.runPromise(listKeys("b").pipe(Effect.provide(s3.S3Client.layer(fakeAws(handle)))))
+    const keys = await Effect.runPromise(
+      listKeys("b").pipe(Effect.provide(s3.S3Client.layer(fakeAws(handle))))
+    )
 
     expect(keys).toEqual(["a", "b", "c"])
     expect(handle).toHaveBeenCalledTimes(2)
@@ -56,11 +66,14 @@ describe("paginate", () => {
   it("aborts the request in flight when the consumer leaves", async () => {
     let signal: AbortSignal | undefined
     const handle: Handle = (request, abortSignal) => {
-      if (request.query["continuation-token"] === undefined) return Promise.resolve(listing(["a"], "t1"))
+      if (request.query["continuation-token"] === undefined)
+        return Promise.resolve(listing(["a"], "t1"))
       signal = abortSignal
       // Like a real HTTP handler: pending until aborted
       return new Promise((_, reject) =>
-        abortSignal?.addEventListener("abort", () => reject(Object.assign(new Error("aborted"), { name: "AbortError" })))
+        abortSignal?.addEventListener("abort", () =>
+          reject(Object.assign(new Error("aborted"), { name: "AbortError" }))
+        )
       )
     }
 
@@ -94,14 +107,20 @@ describe("paginate", () => {
 
 describe("waitUntil", () => {
   const fast = { maxWaitTime: "5 seconds", minDelay: "10 millis", maxDelay: "20 millis" } as const
-  const table = (TableStatus: string) => dynamodbJson(200, { Table: { TableName: "t", TableStatus } })
+  const table = (TableStatus: string) =>
+    dynamodbJson(200, { Table: { TableName: "t", TableStatus } })
   const withTable = (handle: Handle) => dynamodb.DynamoDBClient.layer(fakeAws(handle))
 
   it("polls until the awaited state is reached", async () => {
-    const handle = vi.fn<Handle>().mockResolvedValueOnce(table("CREATING")).mockResolvedValue(table("ACTIVE"))
+    const handle = vi
+      .fn<Handle>()
+      .mockResolvedValueOnce(table("CREATING"))
+      .mockResolvedValue(table("ACTIVE"))
 
     await Effect.runPromise(
-      dynamodb.waitUntil("table_exists", { TableName: "t" }, fast).pipe(Effect.provide(withTable(handle)))
+      dynamodb
+        .waitUntil("table_exists", { TableName: "t" }, fast)
+        .pipe(Effect.provide(withTable(handle)))
     )
 
     expect(handle).toHaveBeenCalledTimes(2)
@@ -122,10 +141,16 @@ describe("waitUntil", () => {
 
   it("fails with FAILURE when a terminal state is observed", async () => {
     const error = await Effect.runPromise(
-      dynamodb.waitUntil("export_completed", { ExportArn: "arn" }, fast).pipe(
-        Effect.flip,
-        Effect.provide(withTable(async () => dynamodbJson(200, { ExportDescription: { ExportStatus: "FAILED" } })))
-      )
+      dynamodb
+        .waitUntil("export_completed", { ExportArn: "arn" }, fast)
+        .pipe(
+          Effect.flip,
+          Effect.provide(
+            withTable(async () =>
+              dynamodbJson(200, { ExportDescription: { ExportStatus: "FAILED" } })
+            )
+          )
+        )
     )
 
     expect(error.state).toBe("FAILURE")
@@ -134,10 +159,12 @@ describe("waitUntil", () => {
 
   it("stops polling when interrupted", async () => {
     const result = await Effect.runPromise(
-      dynamodb.waitUntil("table_exists", { TableName: "t" }, fast).pipe(
-        Effect.timeoutOption("50 millis"),
-        Effect.provide(withTable(() => new Promise(() => {})))
-      )
+      dynamodb
+        .waitUntil("table_exists", { TableName: "t" }, fast)
+        .pipe(
+          Effect.timeoutOption("50 millis"),
+          Effect.provide(withTable(() => new Promise(() => {})))
+        )
     )
 
     expect(result._tag).toBe("None")
@@ -146,12 +173,18 @@ describe("waitUntil", () => {
   it("treats an invalid configuration as a defect", async () => {
     const exit = await Effect.runPromiseExit(
       dynamodb
-        .waitUntil("table_exists", { TableName: "t" }, { maxWaitTime: "10 millis", minDelay: "1 second" })
+        .waitUntil(
+          "table_exists",
+          { TableName: "t" },
+          { maxWaitTime: "10 millis", minDelay: "1 second" }
+        )
         .pipe(Effect.provide(withTable(async () => table("ACTIVE"))))
     )
 
     expect(Exit.isFailure(exit) && Cause.hasDies(exit.cause)).toBe(true)
-    expect(Exit.isFailure(exit) && Cause.pretty(exit.cause)).toContain("WaiterConfiguration.maxWaitTime")
+    expect(Exit.isFailure(exit) && Cause.pretty(exit.cause)).toContain(
+      "WaiterConfiguration.maxWaitTime"
+    )
   })
 })
 
@@ -161,9 +194,9 @@ describe("presign", () => {
 
     const url = new URL(
       await Effect.runPromise(
-        s3.presign("get_object", { Bucket: "my-bucket", Key: "k" }, { expiresIn: 60 }).pipe(
-          Effect.provide(s3.S3Client.layer(fakeAws(handle)))
-        )
+        s3
+          .presign("get_object", { Bucket: "my-bucket", Key: "k" }, { expiresIn: 60 })
+          .pipe(Effect.provide(s3.S3Client.layer(fakeAws(handle))))
       )
     )
 
@@ -185,23 +218,32 @@ describe("presign", () => {
 
 describe("dynamodb_document", () => {
   it("marshalls the input and unmarshalls the output", async () => {
-    const handle = vi.fn<Handle>(async () => dynamodbJson(200, { Item: { id: { S: "1" }, name: { S: "Alice" } } }))
+    const handle = vi.fn<Handle>(async () =>
+      dynamodbJson(200, { Item: { id: { S: "1" }, name: { S: "Alice" } } })
+    )
 
     const output = await Effect.runPromise(
-      dynamodb_document.send("get", { TableName: "users", Key: { id: "1" } }).pipe(
-        Effect.provide(layer({ dynamodb: fakeAws(handle) }))
-      )
+      dynamodb_document
+        .send("get", { TableName: "users", Key: { id: "1" } })
+        .pipe(Effect.provide(layer({ dynamodb: fakeAws(handle) })))
     )
 
     expect(output.Item).toEqual({ id: "1", name: "Alice" })
-    expect(requestJson(handle.mock.calls[0]![0])).toEqual({ TableName: "users", Key: { id: { S: "1" } } })
+    expect(requestJson(handle.mock.calls[0]![0])).toEqual({
+      TableName: "users",
+      Key: { id: { S: "1" } }
+    })
   })
 
   it("raises the exceptions of the base client as its own tagged errors", async () => {
     const error = await Effect.runPromise(
       dynamodb_document.send("get", { TableName: "missing", Key: { id: "1" } }).pipe(
         Effect.flip,
-        Effect.provide(layer({ dynamodb: fakeAws(async () => dynamodbError("ResourceNotFoundException", "no")) }))
+        Effect.provide(
+          layer({
+            dynamodb: fakeAws(async () => dynamodbError("ResourceNotFoundException", "no"))
+          })
+        )
       )
     )
 
@@ -212,12 +254,14 @@ describe("dynamodb_document", () => {
 
   it("applies the translate config to the base client from the context", async () => {
     const handle = vi.fn<Handle>(async () => dynamodbJson(200, {}))
-    const document = dynamodb_document.DynamoDBDocumentClient.layer({ marshallOptions: { removeUndefinedValues: true } }).pipe(
-      Layer.provide(dynamodb.DynamoDBClient.layer(fakeAws(handle)))
-    )
+    const document = dynamodb_document.DynamoDBDocumentClient.layer({
+      marshallOptions: { removeUndefinedValues: true }
+    }).pipe(Layer.provide(dynamodb.DynamoDBClient.layer(fakeAws(handle))))
 
     await Effect.runPromise(
-      dynamodb_document.send("put", { TableName: "users", Item: { id: "1", note: undefined } }).pipe(Effect.provide(document))
+      dynamodb_document
+        .send("put", { TableName: "users", Item: { id: "1", note: undefined } })
+        .pipe(Effect.provide(document))
     )
 
     expect(requestJson(handle.mock.calls[0]![0]).Item).toEqual({ id: { S: "1" } })
@@ -227,10 +271,9 @@ describe("dynamodb_document", () => {
 describe("error metadata", () => {
   const putItem = (response: Handle) =>
     Effect.runPromise(
-      dynamodb.send("put_item", { TableName: "t", Item: { id: { S: "1" } } }).pipe(
-        Effect.flip,
-        Effect.provide(dynamodb.DynamoDBClient.layer(fakeAws(response)))
-      )
+      dynamodb
+        .send("put_item", { TableName: "t", Item: { id: { S: "1" } } })
+        .pipe(Effect.flip, Effect.provide(dynamodb.DynamoDBClient.layer(fakeAws(response))))
     )
 
   it("exposes the retryable trait, fault, status and request id", async () => {
@@ -248,7 +291,9 @@ describe("error metadata", () => {
   })
 
   it("is not retryable for plain client errors", async () => {
-    const error = await putItem(async () => dynamodbError("ConditionalCheckFailedException", "failed"))
+    const error = await putItem(async () =>
+      dynamodbError("ConditionalCheckFailedException", "failed")
+    )
 
     expect(error.isRetryable).toBe(false)
   })
@@ -260,10 +305,12 @@ describe("error metadata", () => {
       .mockResolvedValue(dynamodbJson(200, {}))
 
     await Effect.runPromise(
-      dynamodb.send("put_item", { TableName: "t", Item: { id: { S: "1" } } }).pipe(
-        Effect.retry({ while: (error) => error.isRetryable, times: 3 }),
-        Effect.provide(dynamodb.DynamoDBClient.layer(fakeAws(handle)))
-      )
+      dynamodb
+        .send("put_item", { TableName: "t", Item: { id: { S: "1" } } })
+        .pipe(
+          Effect.retry({ while: (error) => error.isRetryable, times: 3 }),
+          Effect.provide(dynamodb.DynamoDBClient.layer(fakeAws(handle)))
+        )
     )
 
     expect(handle).toHaveBeenCalledTimes(2)

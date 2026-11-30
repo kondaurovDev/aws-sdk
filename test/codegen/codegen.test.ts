@@ -5,7 +5,12 @@ import { Effect } from "effect"
 
 import type { SdkModel } from "../../src/scan/model.ts"
 import { makeTempDir, writeTree } from "../fixtures.ts"
-import { GENERATED_MARKER, renderClient, renderFiles, renderIndex } from "../../src/codegen/render.ts"
+import {
+  GENERATED_MARKER,
+  renderClient,
+  renderFiles,
+  renderIndex
+} from "../../src/codegen/render.ts"
 import { writeFiles } from "../../src/codegen/write.ts"
 
 const acme: SdkModel = {
@@ -16,7 +21,12 @@ const acme: SdkModel = {
   serviceExceptionName: "AcmeServiceException",
   exceptions: ["AccessDeniedException", "ThingNotFound"],
   commands: [
-    { name: "GetThing", method: "get_thing", errors: ["AccessDeniedException", "ThingNotFound"], docs: "Gets a thing." },
+    {
+      name: "GetThing",
+      method: "get_thing",
+      errors: ["AccessDeniedException", "ThingNotFound"],
+      docs: "Gets a thing."
+    },
     { name: "ListThings", method: "list_things", errors: [], docs: undefined }
   ],
   paginators: [{ method: "list_things", functionName: "paginateListThings" }],
@@ -44,7 +54,12 @@ const acmeDocument: SdkModel = {
   serviceExceptionName: "AcmeServiceException",
   exceptions: acme.exceptions,
   commands: [
-    { name: "Get", method: "get", errors: ["AccessDeniedException", "ThingNotFound"], docs: "Gets a thing." },
+    {
+      name: "Get",
+      method: "get",
+      errors: ["AccessDeniedException", "ThingNotFound"],
+      docs: "Gets a thing."
+    },
     { name: "List", method: "list", errors: [], docs: undefined }
   ],
   paginators: [{ method: "list", functionName: "paginateList" }],
@@ -64,7 +79,9 @@ describe("renderClient", () => {
   })
 
   it("starts with the generated marker", () => {
-    expect(renderClient(plain, { region: undefined }).startsWith(`${GENERATED_MARKER}\n`)).toBe(true)
+    expect(renderClient(plain, { region: undefined }).startsWith(`${GENERATED_MARKER}\n`)).toBe(
+      true
+    )
   })
 
   it("applies the default region only when configured", () => {
@@ -79,14 +96,20 @@ describe("renderClient", () => {
     expect(code).toContain(
       `  /** Gets a thing. */\n  get_thing: [Sdk.GetThingCommandInput, Sdk.GetThingCommandOutput, AccessDeniedException | ThingNotFound]`
     )
-    expect(code).toContain(`\n  list_things: [Sdk.ListThingsCommandInput, Sdk.ListThingsCommandOutput, never]`)
+    expect(code).toContain(
+      `\n  list_things: [Sdk.ListThingsCommandInput, Sdk.ListThingsCommandOutput, never]`
+    )
   })
 
   it("generates a tagged error class per modeled exception and a catch-all", () => {
     const code = renderClient(plain, { region: undefined })
-    expect(code).toContain(`export class ThingNotFound extends acmeException("ThingNotFound") {\n  declare readonly cause: Sdk.ThingNotFound\n}`)
+    expect(code).toContain(
+      `export class ThingNotFound extends acmeException("ThingNotFound") {\n  declare readonly cause: Sdk.ThingNotFound\n}`
+    )
     expect(code).toContain(`export class AcmeError extends acmeException("AcmeError")`)
-    expect(code).toContain(`export type AcmeErrors = AccessDeniedException | ThingNotFound | AcmeError`)
+    expect(code).toContain(
+      `export type AcmeErrors = AccessDeniedException | ThingNotFound | AcmeError`
+    )
     expect(code).toContain(`get_thing: ["AccessDeniedException","ThingNotFound"],`)
   })
 
@@ -98,7 +121,14 @@ describe("renderClient", () => {
 
   it("omits paginate, waitUntil and presign when the SDK offers none", () => {
     const code = renderClient(plain, { region: undefined })
-    for (const absent of ["paginate", "waitUntil", "presign", "effect/Stream", "effect/Duration", "getSignedUrl"]) {
+    for (const absent of [
+      "paginate",
+      "waitUntil",
+      "presign",
+      "effect/Stream",
+      "effect/Duration",
+      "getSignedUrl"
+    ]) {
       expect(code).not.toContain(absent)
     }
   })
@@ -146,8 +176,17 @@ describe("writeFiles", () => {
 
     const result = await Effect.runPromise(writeFiles(dir, files))
 
-    expect([...result.removed].sort()).toEqual([path.join("internal", "utils.ts"), "removed-client.ts"])
-    expect(await list(dir)).toEqual(["acme.ts", "handwritten.ts", "index.ts", "notes", path.join("notes", "readme.md")])
+    expect([...result.removed].sort()).toEqual([
+      path.join("internal", "utils.ts"),
+      "removed-client.ts"
+    ])
+    expect(await list(dir)).toEqual([
+      "acme.ts",
+      "handwritten.ts",
+      "index.ts",
+      "notes",
+      path.join("notes", "readme.md")
+    ])
   })
 
   it("fails with WriteError when the directory cannot be created", async () => {
@@ -155,7 +194,9 @@ describe("writeFiles", () => {
     await mkdir(root, { recursive: true })
     await writeFile(path.join(root, "occupied"), "a file, not a directory")
 
-    const error = await Effect.runPromise(Effect.flip(writeFiles(path.join(root, "occupied"), files)))
+    const error = await Effect.runPromise(
+      Effect.flip(writeFiles(path.join(root, "occupied"), files))
+    )
 
     expect(error._tag).toBe("WriteError")
   })

@@ -57,8 +57,7 @@ export interface SdkWaiter {
   readonly functionName: string
 }
 
-export const clientPackageName = (client: string): string =>
-  `@aws-sdk/client-${client}`
+export const clientPackageName = (client: string): string => `@aws-sdk/client-${client}`
 
 export const S3_PRESIGNER_PACKAGE = "@aws-sdk/s3-request-presigner"
 export const DYNAMODB_DOCUMENT_PACKAGE = "@aws-sdk/lib-dynamodb"

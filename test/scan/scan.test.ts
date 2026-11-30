@@ -17,7 +17,12 @@ const expectedAcme: SdkModel = {
   commands: [
     { name: "GetSAMLConfig", method: "get_saml_config", errors: [], docs: undefined },
     // Deduplicated, sorted, restricted to modeled exceptions (no base one)
-    { name: "GetThing", method: "get_thing", errors: ["AccessDeniedException", "ThingNotFound"], docs: "Gets a thing." },
+    {
+      name: "GetThing",
+      method: "get_thing",
+      errors: ["AccessDeniedException", "ThingNotFound"],
+      docs: "Gets a thing."
+    },
     {
       name: "ListThings",
       method: "list_things",
@@ -45,7 +50,9 @@ describe("scanClient", () => {
     const root = await makeTempDir()
     await installAcmeSdk(root)
 
-    const model = await Effect.runPromise(scanClient("acme", root, { presigner: "@aws-sdk/acme-request-presigner" }))
+    const model = await Effect.runPromise(
+      scanClient("acme", root, { presigner: "@aws-sdk/acme-request-presigner" })
+    )
 
     expect(model.presigner).toBe("@aws-sdk/acme-request-presigner")
   })
@@ -106,7 +113,12 @@ describe("scanDocumentClient", () => {
       serviceExceptionName: "AcmeServiceException",
       exceptions: expectedAcme.exceptions,
       commands: [
-        { name: "Get", method: "get", errors: ["AccessDeniedException", "ThingNotFound"], docs: "Gets a thing." },
+        {
+          name: "Get",
+          method: "get",
+          errors: ["AccessDeniedException", "ThingNotFound"],
+          docs: "Gets a thing."
+        },
         { name: "List", method: "list", errors: [], docs: expectedAcme.commands[2]!.docs }
       ],
       paginators: [{ method: "list", functionName: "paginateList" }],

@@ -2,7 +2,12 @@ import { readFile } from "node:fs/promises"
 import * as path from "node:path"
 import { Context, Data, Effect, Option, Schema } from "effect"
 
-import { type ConfigFile, ConfigFileSchema, DEFAULT_GENERATE_TO, PackageJsonSchema } from "./schema.ts"
+import {
+  type ConfigFile,
+  ConfigFileSchema,
+  DEFAULT_GENERATE_TO,
+  PackageJsonSchema
+} from "./schema.ts"
 
 export class ConfigError extends Data.TaggedError("ConfigError")<{
   readonly message: string
@@ -60,18 +65,23 @@ export const loadConfig: Effect.Effect<Config, ConfigError> = Effect.gen(functio
 
   const configFilePath = path.join(root, "aws-sdk.json")
   const configFile = yield* readTextFile(configFilePath).pipe(
-    Effect.flatMap(Option.match({
-      onNone: () => Effect.succeed<ConfigFile>({}),
-      onSome: (text) => decodeConfigFile(text).pipe(Effect.mapError(invalidFile(configFilePath)))
-    }))
+    Effect.flatMap(
+      Option.match({
+        onNone: () => Effect.succeed<ConfigFile>({}),
+        onSome: (text) => decodeConfigFile(text).pipe(Effect.mapError(invalidFile(configFilePath)))
+      })
+    )
   )
 
   const packageJsonPath = path.join(root, "package.json")
   const packageJson = yield* readTextFile(packageJsonPath).pipe(
-    Effect.flatMap(Option.match({
-      onNone: () => Effect.fail(new ConfigError({ message: `${packageJsonPath} not found` })),
-      onSome: (text) => decodePackageJson(text).pipe(Effect.mapError(invalidFile(packageJsonPath)))
-    }))
+    Effect.flatMap(
+      Option.match({
+        onNone: () => Effect.fail(new ConfigError({ message: `${packageJsonPath} not found` })),
+        onSome: (text) =>
+          decodePackageJson(text).pipe(Effect.mapError(invalidFile(packageJsonPath)))
+      })
+    )
   )
 
   const dependencies = { ...packageJson.devDependencies, ...packageJson.dependencies }
@@ -92,7 +102,9 @@ export const loadConfig: Effect.Effect<Config, ConfigError> = Effect.gen(functio
   const config: Config = {
     root,
     generateTo: path.resolve(root, configFile.generate_to ?? DEFAULT_GENERATE_TO),
-    clients: configFile.clients ? [...new Set(configFile.clients.map(toClientName))] : installedClients,
+    clients: configFile.clients
+      ? [...new Set(configFile.clients.map(toClientName))]
+      : installedClients,
     region: configFile.global?.region,
     dependencies: dependencyNames
   }

@@ -5,9 +5,13 @@ import { dynamodb, dynamodb_document, layer, s3 } from "./generated/index.js"
 /** Creates a bucket unless it exists already, then lists all buckets. */
 export const ensureBucket = (bucket: string) =>
   Effect.gen(function* () {
-    yield* s3.send("create_bucket", { Bucket: bucket }).pipe(
-      Effect.catchTag("BucketAlreadyOwnedByYou", () => Effect.log(`Bucket ${bucket} exists already`))
-    )
+    yield* s3
+      .send("create_bucket", { Bucket: bucket })
+      .pipe(
+        Effect.catchTag("BucketAlreadyOwnedByYou", () =>
+          Effect.log(`Bucket ${bucket} exists already`)
+        )
+      )
     const { Buckets = [] } = yield* s3.send("list_buckets")
     return Buckets.map((b) => b.Name)
   })
@@ -33,7 +37,9 @@ export const getItem = (table: string, id: string) =>
 
 /** The same read through the document client: plain JavaScript values in and out. */
 export const getUser = (id: string) =>
-  dynamodb_document.send("get", { TableName: "users", Key: { id } }).pipe(Effect.map(({ Item }) => Item))
+  dynamodb_document
+    .send("get", { TableName: "users", Key: { id } })
+    .pipe(Effect.map(({ Item }) => Item))
 
 /** Creates a table and waits until it can be used. */
 export const createTable = (table: string) =>

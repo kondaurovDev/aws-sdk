@@ -28,9 +28,12 @@ const effectVersion = JSON.parse(
 const listClients = async (): Promise<Array<string>> => {
   const headers: Record<string, string> = { "user-agent": "kondaurovDev/aws-sdk probe" }
   if (process.env.GITHUB_TOKEN) headers.authorization = `Bearer ${process.env.GITHUB_TOKEN}`
-  const response = await fetch("https://api.github.com/repos/aws/aws-sdk-js-v3/contents/clients?per_page=1000", {
-    headers
-  })
+  const response = await fetch(
+    "https://api.github.com/repos/aws/aws-sdk-js-v3/contents/clients?per_page=1000",
+    {
+      headers
+    }
+  )
   if (!response.ok) throw new Error(`GitHub API: ${response.status} ${await response.text()}`)
   const entries = (await response.json()) as Array<{ name: string; type: string }>
   return entries

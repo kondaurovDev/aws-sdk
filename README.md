@@ -8,16 +8,20 @@ Generates [Effect](https://effect.website/) wrappers for the AWS SDK v3 clients 
 
 ```typescript
 const program = Effect.gen(function* () {
-  yield* s3.send("create_bucket", { Bucket: "reports" }).pipe(
-    Effect.catchTag("BucketAlreadyOwnedByYou", () => Effect.void)
-  )
+  yield* s3
+    .send("create_bucket", { Bucket: "reports" })
+    .pipe(Effect.catchTag("BucketAlreadyOwnedByYou", () => Effect.void))
   yield* dynamodb.waitUntil("table_exists", { TableName: "users" }, { maxWaitTime: "2 minutes" })
   const user = yield* dynamodb_document.send("get", { TableName: "users", Key: { id: "42" } })
   const keys = yield* s3.paginate("list_objects_v2", { Bucket: "reports" }).pipe(
     Stream.flatMap((page) => Stream.fromIterable(page.Contents ?? [])),
     Stream.runCollect
   )
-  const link = yield* s3.presign("get_object", { Bucket: "reports", Key: "q3.pdf" }, { expiresIn: 3600 })
+  const link = yield* s3.presign(
+    "get_object",
+    { Bucket: "reports", Key: "q3.pdf" },
+    { expiresIn: 3600 }
+  )
   return { user: user.Item, keys, link }
 }).pipe(Effect.provide(layer()))
 ```
@@ -35,17 +39,17 @@ Every command name, input, output and documented exception above is typed, strai
 
 ## What you get
 
-| | |
-| --- | --- |
-| `send(command, input?)` | One function per client, every command as a string literal with its AWS documentation in the completion popup |
-| Tagged errors | One error class per SDK exception, so `Effect.catchTag("NoSuchKey", ...)` and `catchTags` work as everywhere else in Effect; the error channel of each command lists exactly the exceptions AWS documents for it |
-| SDK metadata on errors | `isRetryable`, `isThrottling`, `fault`, `statusCode`, `requestId`, and the SDK exception itself in `cause` |
-| `paginate(command, input?)` | A `Stream` of pages for every command the SDK has a paginator for; leaving early aborts the request in flight |
-| `waitUntil(waiter, input, options)` | SDK waiters as effects, with `Duration` inputs and a typed `TIMEOUT` / `FAILURE` error |
-| `presign(command, input?)` | Presigned S3 URLs, when `@aws-sdk/s3-request-presigner` is installed |
-| `dynamodb_document` | The DynamoDB document client with the same API, when `@aws-sdk/lib-dynamodb` is installed |
-| Layers | `XClient.layer(config)` creates and destroys the SDK client, `XClient.make(config)` is the scoped constructor behind it, `layer()` provides all clients |
-| Cancellation and tracing | Interruption aborts the HTTP request; every call runs in a span |
+|                                     |                                                                                                                                                                                                                  |
+| ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `send(command, input?)`             | One function per client, every command as a string literal with its AWS documentation in the completion popup                                                                                                    |
+| Tagged errors                       | One error class per SDK exception, so `Effect.catchTag("NoSuchKey", ...)` and `catchTags` work as everywhere else in Effect; the error channel of each command lists exactly the exceptions AWS documents for it |
+| SDK metadata on errors              | `isRetryable`, `isThrottling`, `fault`, `statusCode`, `requestId`, and the SDK exception itself in `cause`                                                                                                       |
+| `paginate(command, input?)`         | A `Stream` of pages for every command the SDK has a paginator for; leaving early aborts the request in flight                                                                                                    |
+| `waitUntil(waiter, input, options)` | SDK waiters as effects, with `Duration` inputs and a typed `TIMEOUT` / `FAILURE` error                                                                                                                           |
+| `presign(command, input?)`          | Presigned S3 URLs, when `@aws-sdk/s3-request-presigner` is installed                                                                                                                                             |
+| `dynamodb_document`                 | The DynamoDB document client with the same API, when `@aws-sdk/lib-dynamodb` is installed                                                                                                                        |
+| Layers                              | `XClient.layer(config)` creates and destroys the SDK client, `XClient.make(config)` is the scoped constructor behind it, `layer()` provides all clients                                                          |
+| Cancellation and tracing            | Interruption aborts the HTTP request; every call runs in a span                                                                                                                                                  |
 
 ## Getting started
 
@@ -80,11 +84,11 @@ Optional `aws-sdk.json` in the project root:
 }
 ```
 
-| Key | Default | |
-| --- | --- | --- |
-| `generate_to` | `src/generated` | Output directory, relative to the project root |
-| `clients` | every `@aws-sdk/client-*` dependency | Clients to generate: `s3` or `@aws-sdk/client-s3` |
-| `global.region` | — | Default region of every client layer |
+| Key             | Default                              |                                                   |
+| --------------- | ------------------------------------ | ------------------------------------------------- |
+| `generate_to`   | `src/generated`                      | Output directory, relative to the project root    |
+| `clients`       | every `@aws-sdk/client-*` dependency | Clients to generate: `s3` or `@aws-sdk/client-s3` |
+| `global.region` | —                                    | Default region of every client layer              |
 
 Two more packages are picked up when they are dependencies: `@aws-sdk/s3-request-presigner` adds `s3.presign`, and `@aws-sdk/lib-dynamodb` adds the `dynamodb_document` module.
 
@@ -94,19 +98,19 @@ Run `gen-aws-sdk --verbose` to see debug output.
 
 For each client (here `s3`, from `@aws-sdk/client-s3`):
 
-| Export | |
-| --- | --- |
-| `send(command, input?)` | Sends a command: `Effect<Output, S3MethodError<command>, S3Client>`. The input may be omitted when no field is required |
-| `paginate(command, input?, options?)` | Streams the pages of a command the SDK has a paginator for: `Stream<Output, S3MethodError<command>, S3Client>` |
-| `waitUntil(waiter, input, { maxWaitTime })` | Polls an SDK waiter: `Effect<void, S3WaiterError, S3Client>` |
-| `presign(command, input?, options?)` | S3 only: a presigned URL, `Effect<string, never, S3Client>` |
-| `S3Client` | The service holding the SDK client |
-| `S3Client.layer(config?)` | Creates the SDK client and destroys it when the layer is released |
-| `S3Client.make(config?)` | The scoped constructor behind `layer`, for custom layers |
-| `NoSuchKey`, `NoSuchBucket`, ... | One tagged error class per modeled S3 exception; `cause` is the SDK exception |
-| `S3Error` | Any other S3 service exception; `code` names it |
-| `S3WaiterError` | The awaited state was not reached: `state` is `TIMEOUT` or `FAILURE` |
-| `S3Errors`, `S3MethodError<M>`, `S3Method`, `S3MethodInput<M>`, `S3MethodOutput<M>`, `S3Paginated`, `S3Waiter`, `S3WaiterInput<W>` | Helper types |
+| Export                                                                                                                             |                                                                                                                         |
+| ---------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `send(command, input?)`                                                                                                            | Sends a command: `Effect<Output, S3MethodError<command>, S3Client>`. The input may be omitted when no field is required |
+| `paginate(command, input?, options?)`                                                                                              | Streams the pages of a command the SDK has a paginator for: `Stream<Output, S3MethodError<command>, S3Client>`          |
+| `waitUntil(waiter, input, { maxWaitTime })`                                                                                        | Polls an SDK waiter: `Effect<void, S3WaiterError, S3Client>`                                                            |
+| `presign(command, input?, options?)`                                                                                               | S3 only: a presigned URL, `Effect<string, never, S3Client>`                                                             |
+| `S3Client`                                                                                                                         | The service holding the SDK client                                                                                      |
+| `S3Client.layer(config?)`                                                                                                          | Creates the SDK client and destroys it when the layer is released                                                       |
+| `S3Client.make(config?)`                                                                                                           | The scoped constructor behind `layer`, for custom layers                                                                |
+| `NoSuchKey`, `NoSuchBucket`, ...                                                                                                   | One tagged error class per modeled S3 exception; `cause` is the SDK exception                                           |
+| `S3Error`                                                                                                                          | Any other S3 service exception; `code` names it                                                                         |
+| `S3WaiterError`                                                                                                                    | The awaited state was not reached: `state` is `TIMEOUT` or `FAILURE`                                                    |
+| `S3Errors`, `S3MethodError<M>`, `S3Method`, `S3MethodInput<M>`, `S3MethodOutput<M>`, `S3Paginated`, `S3Waiter`, `S3WaiterInput<W>` | Helper types                                                                                                            |
 
 `index.ts` re-exports every client as a namespace and adds `layer(config?)`, one layer with all clients:
 
@@ -127,7 +131,8 @@ s3.send("get_object", { Bucket, Key }).pipe(
   //     ^ Effect<GetObjectCommandOutput, NoSuchKey | InvalidObjectState | S3Error, S3Client>
   Effect.catchTags({
     NoSuchKey: () => Effect.succeed(undefined),
-    InvalidObjectState: (error) => Effect.fail(new Archived({ storageClass: error.cause.StorageClass }))
+    InvalidObjectState: (error) =>
+      Effect.fail(new Archived({ storageClass: error.cause.StorageClass }))
   })
 )
 ```
@@ -166,7 +171,8 @@ yield* dynamodb.waitUntil("table_exists", { TableName: "users" }, { maxWaitTime:
 With `@aws-sdk/s3-request-presigner` installed:
 
 ```typescript
-const url = yield* s3.presign("get_object", { Bucket: "my-bucket", Key: "report.pdf" }, { expiresIn: 3600 })
+const url =
+  yield * s3.presign("get_object", { Bucket: "my-bucket", Key: "report.pdf" }, { expiresIn: 3600 })
 ```
 
 ### DynamoDB document client
@@ -196,12 +202,12 @@ Every week, the [probe workflow](https://github.com/kondaurovDev/aws-sdk/actions
 
 ## How it compares
 
-| | `@effect-ak/aws-sdk` | [`@effect-aws/*`](https://github.com/floydspace/effect-aws) | [`@distilled.cloud/aws`](https://github.com/alchemy-run/distilled) |
-| --- | --- | --- | --- |
-| Underneath | The official SDK client you install | The official SDK client | Its own runtime, generated from Smithy models |
-| Where the code lives | Generated into your repository | One published package per client | One published package for 200+ services |
-| Coverage | Any `@aws-sdk/client-*` package, at the version you install | The clients the maintainers publish | The services in the package |
-| Fits best | Projects already on the AWS SDK that want typed Effect wrappers with no new runtime | The same, without a generation step | Runtimes where the AWS SDK is too heavy, such as edge workers |
+|                      | `@effect-ak/aws-sdk`                                                                | [`@effect-aws/*`](https://github.com/floydspace/effect-aws) | [`@distilled.cloud/aws`](https://github.com/alchemy-run/distilled) |
+| -------------------- | ----------------------------------------------------------------------------------- | ----------------------------------------------------------- | ------------------------------------------------------------------ |
+| Underneath           | The official SDK client you install                                                 | The official SDK client                                     | Its own runtime, generated from Smithy models                      |
+| Where the code lives | Generated into your repository                                                      | One published package per client                            | One published package for 200+ services                            |
+| Coverage             | Any `@aws-sdk/client-*` package, at the version you install                         | The clients the maintainers publish                         | The services in the package                                        |
+| Fits best            | Projects already on the AWS SDK that want typed Effect wrappers with no new runtime | The same, without a generation step                         | Runtimes where the AWS SDK is too heavy, such as edge workers      |
 
 ## Migrating from 1.x
 

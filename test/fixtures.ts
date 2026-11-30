@@ -33,7 +33,10 @@ export const writeJson = (root: string, file: string, value: unknown) =>
  * v3 client, including the pitfalls the scanner has to ignore.
  */
 export const acmeSdkFiles: Record<string, string> = {
-  "package.json": JSON.stringify({ name: "@aws-sdk/client-acme", types: "./dist-types/index.d.ts" }),
+  "package.json": JSON.stringify({
+    name: "@aws-sdk/client-acme",
+    types: "./dist-types/index.d.ts"
+  }),
   "dist-types/index.d.ts": `export * from "./AcmeClient";\nexport * from "./Acme";`,
   "dist-types/AcmeClient.d.ts": `
     import { Client as __Client } from "@smithy/smithy-client";
@@ -183,15 +186,20 @@ export const installPackage = (root: string, packageName: string, files: Record<
   writeTree(
     root,
     Object.fromEntries(
-      Object.entries(files).map(([file, content]) => [path.join("node_modules", packageName, file), content])
+      Object.entries(files).map(([file, content]) => [
+        path.join("node_modules", packageName, file),
+        content
+      ])
     )
   )
 
 /** Installs the fake `@aws-sdk/lib-acme` into `root/node_modules`. */
-export const installAcmeDocumentSdk = (root: string) => installPackage(root, "@aws-sdk/lib-acme", acmeDocumentSdkFiles)
+export const installAcmeDocumentSdk = (root: string) =>
+  installPackage(root, "@aws-sdk/lib-acme", acmeDocumentSdkFiles)
 
 /** Installs the fake `@aws-sdk/client-acme` into `root/node_modules`. */
-export const installAcmeSdk = (root: string) => installPackage(root, "@aws-sdk/client-acme", acmeSdkFiles)
+export const installAcmeSdk = (root: string) =>
+  installPackage(root, "@aws-sdk/client-acme", acmeSdkFiles)
 
 /** Runs `effect` and returns the messages it logged. */
 export const collectLogs = async <A, E>(effect: Effect.Effect<A, E>) => {

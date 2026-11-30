@@ -1,52 +1,52 @@
 {
   "name": "@effect-ak/aws-sdk",
   "version": "2.0.0-next.0",
-  "author": {
-    "name": "Aleksandr Kondaurov",
-    "email": "kondaurov.dev@gmail.com"
-  },
   "description": "Generates an AWS SDK wrapper for the Effect-ts",
-  "publishConfig": {
-    "access": "public"
-  },
-  "type": "module",
-  "files": [
-    "dist",
-    "schema.json"
+  "keywords": [
+    "aws",
+    "aws-sdk",
+    "code-generation",
+    "effect",
+    "effect-ts",
+    "functional-programming",
+    "generator",
+    "typescript"
   ],
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/kondaurovDev/aws-sdk.git"
-  },
   "homepage": "https://github.com/kondaurovDev/aws-sdk#readme",
   "bugs": {
     "url": "https://github.com/kondaurovDev/aws-sdk/issues"
   },
-  "keywords": [
-    "aws",
-    "aws-sdk",
-    "effect",
-    "effect-ts",
-    "generator",
-    "code-generation",
-    "typescript",
-    "functional-programming"
-  ],
   "license": "MIT",
+  "author": {
+    "name": "Aleksandr Kondaurov",
+    "email": "kondaurov.dev@gmail.com"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/kondaurovDev/aws-sdk.git"
+  },
   "bin": {
     "gen-aws-sdk": "./dist/cli.mjs"
   },
-  "engines": {
-    "node": ">=20.12"
+  "files": [
+    "dist",
+    "schema.json"
+  ],
+  "type": "module",
+  "publishConfig": {
+    "access": "public"
   },
   "scripts": {
     "build": "tsdown",
     "generate": "pnpm -F demo run generate",
     "generate:schema": "node src/config/json-schema.ts",
+    "lint": "oxlint",
+    "format": "oxfmt --write .",
+    "format:check": "oxfmt --check .",
     "check": "tsc --noEmit && pnpm -F demo run check",
     "test": "vitest run && pnpm -F demo run test",
     "test:watch": "vitest",
-    "ci": "pnpm run build && pnpm run generate && pnpm run check && pnpm run test",
+    "ci": "pnpm run build && pnpm run generate && pnpm run format:check && pnpm run lint && pnpm run check && pnpm run test",
     "probe": "node scripts/probe-all-clients.ts",
     "changeset": "changeset",
     "version": "changeset version",
@@ -55,16 +55,21 @@
   "dependencies": {
     "ts-morph": "catalog:tooling"
   },
-  "peerDependencies": {
-    "effect": "^4.0.0"
-  },
   "devDependencies": {
     "@changesets/cli": "catalog:tooling",
     "@types/node": "catalog:tooling",
     "effect": "catalog:effect",
+    "oxfmt": "catalog:tooling",
+    "oxlint": "catalog:tooling",
     "tsdown": "catalog:tooling",
     "typescript": "catalog:tooling",
     "vitest": "catalog:tooling"
+  },
+  "peerDependencies": {
+    "effect": "^4.0.0"
+  },
+  "engines": {
+    "node": ">=20.12"
   },
   "packageManager": "pnpm@12.3.4"
 }

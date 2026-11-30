@@ -22,7 +22,11 @@ describe("send", () => {
       Effect.Effect<S3Sdk.ListBucketsCommandOutput, s3.S3Error, s3.S3Client>
     >()
     expectTypeOf(dynamodb.send("list_tables")).toEqualTypeOf<
-      Effect.Effect<DynamoDBSdk.ListTablesCommandOutput, dynamodb.DynamoDBMethodError<"list_tables">, dynamodb.DynamoDBClient>
+      Effect.Effect<
+        DynamoDBSdk.ListTablesCommandOutput,
+        dynamodb.DynamoDBMethodError<"list_tables">,
+        dynamodb.DynamoDBClient
+      >
     >()
   })
 
@@ -71,7 +75,9 @@ describe("errors", () => {
     expectTypeOf<s3.S3Errors["fault"]>().toEqualTypeOf<"client" | "server">()
     expectTypeOf<s3.S3Errors["isRetryable"]>().toEqualTypeOf<boolean>()
     expectTypeOf<s3.S3Errors["statusCode"]>().toEqualTypeOf<number | undefined>()
-    expectTypeOf<s3.S3MethodError<"get_object">>().toEqualTypeOf<s3.InvalidObjectState | s3.NoSuchKey | s3.S3Error>()
+    expectTypeOf<s3.S3MethodError<"get_object">>().toEqualTypeOf<
+      s3.InvalidObjectState | s3.NoSuchKey | s3.S3Error
+    >()
   })
 })
 
@@ -96,10 +102,12 @@ describe("paginate", () => {
 
 describe("waitUntil", () => {
   it("types the input of the waiter", () => {
-    expectTypeOf(dynamodb.waitUntil("table_exists", { TableName: "t" }, { maxWaitTime: "1 minute" })).toEqualTypeOf<
-      Effect.Effect<void, dynamodb.DynamoDBWaiterError, dynamodb.DynamoDBClient>
+    expectTypeOf(
+      dynamodb.waitUntil("table_exists", { TableName: "t" }, { maxWaitTime: "1 minute" })
+    ).toEqualTypeOf<Effect.Effect<void, dynamodb.DynamoDBWaiterError, dynamodb.DynamoDBClient>>()
+    expectTypeOf<s3.S3Waiter>().toEqualTypeOf<
+      "bucket_exists" | "bucket_not_exists" | "object_exists" | "object_not_exists"
     >()
-    expectTypeOf<s3.S3Waiter>().toEqualTypeOf<"bucket_exists" | "bucket_not_exists" | "object_exists" | "object_not_exists">()
   })
 
   it("rejects unknown waiters, wrong input and missing maxWaitTime", () => {
@@ -110,18 +118,18 @@ describe("waitUntil", () => {
     // @ts-expect-error maxWaitTime is required
     dynamodb.waitUntil("table_exists", { TableName: "t" }, {})
     // @ts-expect-error SQS has no waiters
-    sqs.waitUntil
+    void sqs.waitUntil
   })
 })
 
 describe("presign", () => {
   it("is generated for S3 only", () => {
-    expectTypeOf(s3.presign("get_object", { Bucket: "b", Key: "k" }, { expiresIn: 60 })).toEqualTypeOf<
-      Effect.Effect<string, never, s3.S3Client>
-    >()
+    expectTypeOf(
+      s3.presign("get_object", { Bucket: "b", Key: "k" }, { expiresIn: 60 })
+    ).toEqualTypeOf<Effect.Effect<string, never, s3.S3Client>>()
     s3.presign("list_buckets")
     // @ts-expect-error no presigner for DynamoDB
-    dynamodb.presign
+    void dynamodb.presign
   })
 })
 
@@ -158,7 +166,12 @@ describe("dynamodb_document", () => {
 describe("layer", () => {
   it("provides every client", () => {
     expectTypeOf(layer()).toEqualTypeOf<
-      Layer.Layer<dynamodb.DynamoDBClient | dynamodb_document.DynamoDBDocumentClient | s3.S3Client | sqs.SQSClient>
+      Layer.Layer<
+        | dynamodb.DynamoDBClient
+        | dynamodb_document.DynamoDBDocumentClient
+        | s3.S3Client
+        | sqs.SQSClient
+      >
     >()
     layer({ dynamodb_document: { marshallOptions: { removeUndefinedValues: true } } })
   })

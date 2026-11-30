@@ -22,7 +22,10 @@ describe("generate", () => {
     const root = await makeTempDir()
     await installAcmeSdk(root)
     await writeJson(root, "package.json", { dependencies: { "@aws-sdk/client-acme": "1.0.0" } })
-    await writeJson(root, "aws-sdk.json", { generate_to: "src/aws", global: { region: "eu-west-1" } })
+    await writeJson(root, "aws-sdk.json", {
+      generate_to: "src/aws",
+      global: { region: "eu-west-1" }
+    })
 
     const { exit, logs } = await run(root)
 
@@ -49,7 +52,11 @@ describe("generate", () => {
 
     expect(exit).toEqual(Exit.succeed(["dynamodb", "dynamodb-document"]))
     const outDir = path.join(root, "src/generated")
-    expect((await readdir(outDir)).sort()).toEqual(["dynamodb-document.ts", "dynamodb.ts", "index.ts"])
+    expect((await readdir(outDir)).sort()).toEqual([
+      "dynamodb-document.ts",
+      "dynamodb.ts",
+      "index.ts"
+    ])
     expect(await readFile(path.join(outDir, "dynamodb-document.ts"), "utf-8")).toContain(
       `import { AcmeClient } from "./dynamodb.js"`
     )
@@ -68,7 +75,9 @@ describe("generate", () => {
     expect(exit).toEqual(Exit.succeed(["acme"]))
     expect(logs).toContainEqual({
       level: "Warn",
-      message: expect.stringContaining("@aws-sdk/lib-dynamodb is installed but the dynamodb client is not generated")
+      message: expect.stringContaining(
+        "@aws-sdk/lib-dynamodb is installed but the dynamodb client is not generated"
+      )
     })
   })
 
@@ -79,7 +88,9 @@ describe("generate", () => {
     const { exit, logs } = await run(root)
 
     expect(exit).toEqual(Exit.succeed([]))
-    expect(logs).toEqual([{ level: "Warn", message: expect.stringContaining("No clients to generate") }])
+    expect(logs).toEqual([
+      { level: "Warn", message: expect.stringContaining("No clients to generate") }
+    ])
     await expect(readdir(path.join(root, "src/generated"))).rejects.toThrow()
   })
 

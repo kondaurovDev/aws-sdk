@@ -15,13 +15,18 @@ if (args.includes("--help") || args.includes("-h")) {
 } else {
   const program = generate.pipe(
     Effect.tap((clients) =>
-      clients.length > 0 ? Effect.logInfo(`Generated Effect wrappers for: ${clients.join(", ")}`) : Effect.void
+      clients.length > 0
+        ? Effect.logInfo(`Generated Effect wrappers for: ${clients.join(", ")}`)
+        : Effect.void
     ),
     // Expected failures (bad config, missing package, ...) need a message, not a stack trace
     Effect.catch((error) =>
       Effect.logError(error.message).pipe(Effect.andThen(Effect.sync(() => (process.exitCode = 1))))
     ),
-    Effect.provideService(References.MinimumLogLevel, args.includes("--verbose") ? "Debug" : "Info"),
+    Effect.provideService(
+      References.MinimumLogLevel,
+      args.includes("--verbose") ? "Debug" : "Info"
+    ),
     Effect.provide(Logger.layer([Logger.consolePretty()]))
   )
 

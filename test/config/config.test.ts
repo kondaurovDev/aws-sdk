@@ -16,7 +16,11 @@ describe("loadConfig", () => {
     const root = await makeTempDir()
     await writeJson(root, "package.json", {
       dependencies: { "@aws-sdk/client-sqs": "^3", "@aws-sdk/client-s3": "^3", effect: "^4" },
-      devDependencies: { "@aws-sdk/client-s3": "^3", "@aws-sdk/client-dynamodb": "^3", "@aws-sdk/types": "^3" }
+      devDependencies: {
+        "@aws-sdk/client-s3": "^3",
+        "@aws-sdk/client-dynamodb": "^3",
+        "@aws-sdk/types": "^3"
+      }
     })
 
     const config = await Effect.runPromise(load(root))
@@ -26,7 +30,13 @@ describe("loadConfig", () => {
       generateTo: path.join(root, "src/generated"),
       clients: ["dynamodb", "s3", "sqs"],
       region: undefined,
-      dependencies: ["@aws-sdk/client-dynamodb", "@aws-sdk/client-s3", "@aws-sdk/client-sqs", "@aws-sdk/types", "effect"]
+      dependencies: [
+        "@aws-sdk/client-dynamodb",
+        "@aws-sdk/client-s3",
+        "@aws-sdk/client-sqs",
+        "@aws-sdk/types",
+        "effect"
+      ]
     })
   })
 
@@ -91,7 +101,9 @@ describe("loadConfig", () => {
 
 describe("schema.json", () => {
   it("is up to date with the config schema (run `pnpm generate:schema`)", async () => {
-    const committed = JSON.parse(await readFile(new URL("../../schema.json", import.meta.url), "utf-8"))
+    const committed = JSON.parse(
+      await readFile(new URL("../../schema.json", import.meta.url), "utf-8")
+    )
     expect(committed).toEqual(makeJsonSchema())
   })
 })

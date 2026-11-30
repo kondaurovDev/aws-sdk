@@ -42,7 +42,11 @@ export interface ScanOptions {
 }
 
 /** Scans the type declarations of `@aws-sdk/client-<client>` installed for `root`. */
-export const scanClient = Effect.fn("scanClient")(function* (client: string, root: string, options?: ScanOptions) {
+export const scanClient = Effect.fn("scanClient")(function* (
+  client: string,
+  root: string,
+  options?: ScanOptions
+) {
   const sourceFiles = yield* loadPackage(client, clientPackageName(client), root)
   return yield* extractModel(client, sourceFiles, options)
 })
@@ -87,7 +91,8 @@ const loadPackage = (client: string, packageName: string, root: string) =>
 const loadDeclarations = (packageDir: string): Array<Morph.SourceFile> => {
   const manifest = JSON.parse(readFileSync(path.join(packageDir, "package.json"), "utf-8"))
   const types = manifest.types ?? manifest.typings
-  const typesDir = typeof types === "string" ? path.dirname(path.join(packageDir, types)) : packageDir
+  const typesDir =
+    typeof types === "string" ? path.dirname(path.join(packageDir, types)) : packageDir
   const glob = typesDir.split(path.sep).join("/")
   const project = new Morph.Project({
     skipAddingFilesFromTsConfig: true,
@@ -105,7 +110,8 @@ const throwsRegex = /@throws\s+\{@link\s+([^}\s]+)\s*\}/g
 
 const baseClassOf = (cls: Morph.ClassDeclaration) => cls.getExtends()?.getExpression().getText()
 
-const isIn = (dir: string) => (node: Morph.Node) => node.getSourceFile().getFilePath().includes(`/${dir}/`)
+const isIn = (dir: string) => (node: Morph.Node) =>
+  node.getSourceFile().getFilePath().includes(`/${dir}/`)
 
 const byMethod = <T extends { readonly method: string }>(a: T, b: T) =>
   a.method < b.method ? -1 : a.method > b.method ? 1 : 0
@@ -114,7 +120,8 @@ const byMethod = <T extends { readonly method: string }>(a: T, b: T) =>
 const findClientClass = (classes: ReadonlyArray<Morph.ClassDeclaration>) =>
   classes.find((cls) => baseClassOf(cls) === "__Client" || baseClassOf(cls) === "Client")
 
-const docsOf = (cls: Morph.ClassDeclaration) => summarizeDocs(cls.getJsDocs().at(-1)?.getDescription())
+const docsOf = (cls: Morph.ClassDeclaration) =>
+  summarizeDocs(cls.getJsDocs().at(-1)?.getDescription())
 
 /** Exported `paginate<Command>` functions whose command is a known method. */
 const extractPaginators = (
@@ -154,7 +161,8 @@ export const extractModel = (
 ): Effect.Effect<SdkModel, ScanError> =>
   Effect.gen(function* () {
     const packageName = clientPackageName(client)
-    const fail = (message: string) => new ScanError({ client, message: `${packageName}: ${message}` })
+    const fail = (message: string) =>
+      new ScanError({ client, message: `${packageName}: ${message}` })
 
     const classes = sourceFiles.flatMap((file) => file.getClasses())
     const interfaces = sourceFiles.flatMap((file) => file.getInterfaces())
@@ -172,7 +180,10 @@ export const extractModel = (
     // The base of every modeled error extends smithy's `ServiceException`.
     // Modeled errors like Connect's `InternalServiceException` share the suffix.
     const serviceExceptionName = classes
-      .find((cls) => baseClassOf(cls) === "__ServiceException" || baseClassOf(cls) === "ServiceException")
+      .find(
+        (cls) =>
+          baseClassOf(cls) === "__ServiceException" || baseClassOf(cls) === "ServiceException"
+      )
       ?.getName()
     if (!serviceExceptionName) return yield* fail("service exception class not found")
 
@@ -193,9 +204,12 @@ export const extractModel = (
       const method = makeMethodName(name)
       if (commands.has(method)) continue
 
-      const comments = cls.getLeadingCommentRanges().map((range) => range.getText()).join("\n")
+      const comments = cls
+        .getLeadingCommentRanges()
+        .map((range) => range.getText())
+        .join("\n")
       const errors = [...comments.matchAll(throwsRegex)]
-        .map((match) => match[1]!)
+        .flatMap((match) => match[1] ?? [])
         .filter((error) => exceptions.has(error))
 
       commands.set(method, { name, method, errors: [...new Set(errors)].sort(), docs: docsOf(cls) })
@@ -233,8 +247,13 @@ export const extractDocumentModel = (
     if (!clientClass || !clientClassName) return yield* fail("client class not found")
 
     // `static from(client: DynamoDBClient, translateConfig?: TranslateConfig)`
-    const configInterfaceName = clientClass.getStaticMethod("from")?.getParameters()[1]?.getTypeNode()?.getText()
-    if (!configInterfaceName) return yield* fail(`${clientClassName}.from(client, config) not found`)
+    const configInterfaceName = clientClass
+      .getStaticMethod("from")
+      ?.getParameters()[1]
+      ?.getTypeNode()
+      ?.getText()
+    if (!configInterfaceName)
+      return yield* fail(`${clientClassName}.from(client, config) not found`)
 
     const baseCommands = new Map(base.commands.map((command) => [command.name, command]))
     const commands = new Map<string, SdkCommand>()

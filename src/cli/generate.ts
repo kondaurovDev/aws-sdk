@@ -38,7 +38,11 @@ export const generate = Effect.gen(function* () {
   const results = yield* Effect.forEach(config.clients, (client) =>
     scanClient(client, config.root, {
       presigner: client === "s3" && has(S3_PRESIGNER_PACKAGE) ? S3_PRESIGNER_PACKAGE : undefined
-    }).pipe(Effect.tap(logScanned), Effect.tapError((error) => Effect.logError(error.message)), Effect.result)
+    }).pipe(
+      Effect.tap(logScanned),
+      Effect.tapError((error) => Effect.logError(error.message)),
+      Effect.result
+    )
   )
   const models = results.filter(Result.isSuccess).map((result) => result.success)
 
@@ -49,7 +53,11 @@ export const generate = Effect.gen(function* () {
       { client: DYNAMODB_DOCUMENT_CLIENT, packageName: DYNAMODB_DOCUMENT_PACKAGE },
       dynamodb,
       config.root
-    ).pipe(Effect.tap(logScanned), Effect.tapError((error) => Effect.logError(error.message)), Effect.result)
+    ).pipe(
+      Effect.tap(logScanned),
+      Effect.tapError((error) => Effect.logError(error.message)),
+      Effect.result
+    )
     results.push(document)
     if (Result.isSuccess(document)) models.push(document.success)
   } else if (has(DYNAMODB_DOCUMENT_PACKAGE)) {
@@ -65,7 +73,10 @@ export const generate = Effect.gen(function* () {
     })
   }
 
-  const result = yield* writeFiles(config.generateTo, renderFiles(models, { region: config.region }))
+  const result = yield* writeFiles(
+    config.generateTo,
+    renderFiles(models, { region: config.region })
+  )
 
   const outDir = path.relative(config.root, config.generateTo) || "."
   yield* Effect.logInfo(

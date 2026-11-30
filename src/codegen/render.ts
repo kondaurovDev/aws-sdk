@@ -39,7 +39,8 @@ const lowerFirst = (name: string) => name.charAt(0).toLowerCase() + name.slice(1
 const literalUnion = (values: ReadonlyArray<string>) =>
   values.length === 0 ? "never" : values.map((value) => JSON.stringify(value)).join(" | ")
 
-const typeUnion = (types: ReadonlyArray<string>) => (types.length === 0 ? "never" : types.join(" | "))
+const typeUnion = (types: ReadonlyArray<string>) =>
+  types.length === 0 ? "never" : types.join(" | ")
 
 const apiEntry = (command: SdkCommand) => {
   const entry = `${command.method}: [Sdk.${command.name}CommandInput, Sdk.${command.name}CommandOutput, ${typeUnion(command.errors)}]`
@@ -65,7 +66,9 @@ export const renderClient = (model: SdkModel, options: RenderOptions): string =>
     `import * as Layer from "effect/Layer"`,
     ...(model.base ? [] : [`import type * as Scope from "effect/Scope"`]),
     ...(model.paginators.length > 0 ? [`import * as Stream from "effect/Stream"`] : []),
-    ...(model.base ? [``, `import { ${model.base.clientClassName} } from "./${model.base.client}.js"`] : [])
+    ...(model.base
+      ? [``, `import { ${model.base.clientClassName} } from "./${model.base.client}.js"`]
+      : [])
   ]
 
   const clientConfig = options.region
@@ -178,16 +181,25 @@ export type ${name}MethodArgs<M extends ${name}Method, Options = never> = {} ext
   : [input: ${name}MethodInput<M>, ...options: [Options] extends [never] ? [] : [options?: Options]]
 
 const ${name}Commands: { readonly [M in ${name}Method]: new (input: ${name}MethodInput<M>) => unknown } = {
-${lines(model.commands.map((command) => `${command.method}: Sdk.${command.name}Command,`), "  ")}
+${lines(
+  model.commands.map((command) => `${command.method}: Sdk.${command.name}Command,`),
+  "  "
+)}
 }
 
 /** Exception names documented per command; any other one is raised as ${name}Error. */
 const ${name}CommandErrors: { readonly [M in ${name}Method]: ReadonlyArray<string> } = {
-${lines(model.commands.map((command) => `${command.method}: ${JSON.stringify(command.errors)},`), "  ")}
+${lines(
+  model.commands.map((command) => `${command.method}: ${JSON.stringify(command.errors)},`),
+  "  "
+)}
 }
 
 const ${name}ErrorClasses: Record<string, (new (props: ${name}ErrorProps) => ${name}Errors) | undefined> = {
-${lines(model.exceptions.map((error) => `${error},`), "  ")}
+${lines(
+  model.exceptions.map((error) => `${error},`),
+  "  "
+)}
 }
 
 const to${name}Error = <M extends ${name}Method>(command: M, cause: unknown): ${name}MethodError<M> => {
@@ -235,11 +247,15 @@ export const send = <M extends ${name}Method>(
   )
 `
 
-  const paginate = model.paginators.length === 0 ? "" : `
+  const [firstPaginator] = model.paginators
+  const paginate =
+    firstPaginator === undefined
+      ? ""
+      : `
 export type ${name}Paginated = ${literalUnion(model.paginators.map((paginator) => paginator.method))}
 
 /** Configuration shared by the SDK paginators of this client */
-type ${name}PaginatorConfig = Parameters<typeof Sdk.${model.paginators[0]!.functionName}>[0]
+type ${name}PaginatorConfig = Parameters<typeof Sdk.${firstPaginator.functionName}>[0]
 
 const ${name}Paginators: {
   readonly [M in ${name}Paginated]: (
@@ -248,7 +264,10 @@ const ${name}Paginators: {
     ...rest: Array<any>
   ) => AsyncIterable<${name}MethodOutput<M>>
 } = {
-${lines(model.paginators.map((paginator) => `${paginator.method}: Sdk.${paginator.functionName},`), "  ")}
+${lines(
+  model.paginators.map((paginator) => `${paginator.method}: Sdk.${paginator.functionName},`),
+  "  "
+)}
 }
 
 export interface ${name}PaginateOptions {
@@ -266,7 +285,7 @@ export interface ${name}PaginateOptions {
  *
  * @example
  * \`\`\`ts
- * const items = ${ns}.paginate("${model.paginators[0]!.method}", { ... }).pipe(
+ * const items = ${ns}.paginate("${firstPaginator.method}", { ... }).pipe(
  *   Stream.flatMap((page) => Stream.fromIterable(page.Items ?? [])),
  *   Stream.runCollect
  * )
@@ -311,11 +330,20 @@ const abortable = <A>(pages: AsyncIterable<A>, controller: AbortController): Asy
 })
 `
 
-  const waitUntil = model.waiters.length === 0 ? "" : `
+  const [firstWaiter] = model.waiters
+  const waitUntil =
+    firstWaiter === undefined
+      ? ""
+      : `
 export type ${name}Waiter = ${literalUnion(model.waiters.map((waiter) => waiter.method))}
 
 type ${name}WaiterInputs = {
-${lines(model.waiters.map((waiter) => `${waiter.method}: Parameters<typeof Sdk.${waiter.functionName}>[1]`), "  ")}
+${lines(
+  model.waiters.map(
+    (waiter) => `${waiter.method}: Parameters<typeof Sdk.${waiter.functionName}>[1]`
+  ),
+  "  "
+)}
 }
 
 export type ${name}WaiterInput<W extends ${name}Waiter> = ${name}WaiterInputs[W]
@@ -331,7 +359,10 @@ interface ${name}WaiterParams {
 const ${name}Waiters: {
   readonly [W in ${name}Waiter]: (params: ${name}WaiterParams, input: ${name}WaiterInput<W>) => Promise<unknown>
 } = {
-${lines(model.waiters.map((waiter) => `${waiter.method}: Sdk.${waiter.functionName},`), "  ")}
+${lines(
+  model.waiters.map((waiter) => `${waiter.method}: Sdk.${waiter.functionName},`),
+  "  "
+)}
 }
 
 export interface ${name}WaitOptions {
@@ -385,7 +416,7 @@ const ${name}WaiterDelays = (options: ${name}WaitOptions) => ({
  *
  * @example
  * \`\`\`ts
- * yield* ${ns}.waitUntil("${model.waiters[0]!.method}", { ... }, { maxWaitTime: "2 minutes" })
+ * yield* ${ns}.waitUntil("${firstWaiter.method}", { ... }, { maxWaitTime: "2 minutes" })
  * \`\`\`
  */
 export const waitUntil = <W extends ${name}Waiter>(
@@ -402,7 +433,9 @@ export const waitUntil = <W extends ${name}Waiter>(
   }).pipe(Effect.withSpan(\`${name}.waitUntil.\${waiter}\`))
 `
 
-  const presign = !model.presigner ? "" : `
+  const presign = !model.presigner
+    ? ""
+    : `
 export type ${name}PresignOptions = NonNullable<Parameters<typeof getSignedUrl>[2]>
 
 type ${name}PresignCommand = Parameters<
@@ -442,14 +475,18 @@ export const renderIndex = (models: ReadonlyArray<SdkModel>): string => {
   const derived = clients.filter(({ model }) => model.base)
 
   const layers = (items: typeof clients, indent: string) =>
-    lines(items.map(({ ns, service }) => `${ns}.${service}.layer(config?.${ns}),`), indent)
+    lines(
+      items.map(({ ns, service }) => `${ns}.${service}.layer(config?.${ns}),`),
+      indent
+    )
 
-  const layer = derived.length === 0
-    ? `export const layer = (config?: ClientsConfig) =>
+  const layer =
+    derived.length === 0
+      ? `export const layer = (config?: ClientsConfig) =>
   Layer.mergeAll(
 ${layers(base, "    ")}
   )`
-    : `export const layer = (config?: ClientsConfig) =>
+      : `export const layer = (config?: ClientsConfig) =>
   Layer.provideMerge(
     Layer.mergeAll(
 ${layers(derived, "      ")}
@@ -460,15 +497,26 @@ ${layers(base, "      ")}
   )`
 
   return `${header("aws-sdk.json")}
-${lines(clients.map(({ model }) => `import type { ${model.configInterfaceName} } from "${model.packageName}"`), "")}
+${lines(
+  clients.map(
+    ({ model }) => `import type { ${model.configInterfaceName} } from "${model.packageName}"`
+  ),
+  ""
+)}
 import * as Layer from "effect/Layer"
 
-${lines(clients.map(({ ns, model }) => `import * as ${ns} from "./${model.client}.js"`), "")}
+${lines(
+  clients.map(({ ns, model }) => `import * as ${ns} from "./${model.client}.js"`),
+  ""
+)}
 
 export { ${clients.map(({ ns }) => ns).join(", ")} }
 
 export interface ClientsConfig {
-${lines(clients.map(({ ns, model }) => `readonly ${ns}?: ${model.configInterfaceName}`), "  ")}
+${lines(
+  clients.map(({ ns, model }) => `readonly ${ns}?: ${model.configInterfaceName}`),
+  "  "
+)}
 }
 
 /** A single layer providing every generated client. */

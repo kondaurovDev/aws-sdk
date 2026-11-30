@@ -7,7 +7,7 @@ const ASIDE_TAGS = ["note", "important", "warning"]
 const ENTITIES: Record<string, string> = {
   "&lt;": "<",
   "&gt;": ">",
-  "&quot;": "\"",
+  "&quot;": '"',
   "&#39;": "'",
   "&apos;": "'",
   "&nbsp;": " ",
@@ -36,8 +36,9 @@ export const summarizeDocs = (description: string | undefined): string | undefin
     decodeEntities(
       paragraph
         .replace(/<code>([\s\S]*?)<\/code>/g, (_, code: string) => `\`${collapse(code)}\``)
-        .replace(/<a\s[^>]*?href="([^"]*)"[^>]*>([\s\S]*?)<\/a>/g, (_, href: string, label: string) =>
-          `[${collapse(label)}](${href})`
+        .replace(
+          /<a\s[^>]*?href="([^"]*)"[^>]*>([\s\S]*?)<\/a>/g,
+          (_, href: string, label: string) => `[${collapse(label)}](${href})`
         )
         .replace(/<[^>]+>/g, " ")
     )

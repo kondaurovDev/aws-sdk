@@ -16,7 +16,7 @@ export const ConfigFileSchema = Schema.Struct({
     Schema.NonEmptyArray(Schema.NonEmptyString).annotate({
       title: "Clients",
       description:
-        "Generate only these clients, e.g. \"s3\" for @aws-sdk/client-s3. " +
+        'Generate only these clients, e.g. "s3" for @aws-sdk/client-s3. ' +
         "Defaults to every @aws-sdk/client-* dependency in package.json"
     })
   ),

@@ -31,6 +31,6 @@ jobs:
         run: pnpm run build
 
       - name: Generate and typecheck every client
-        run: pnpm run probe -- --version "${{ inputs.version || 'latest' }}"
+        run: pnpm run probe --version "${{ inputs.version || 'latest' }}"
         env:
           GITHUB_TOKEN: ${{ github.token }}

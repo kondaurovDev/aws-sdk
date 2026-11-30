@@ -139,6 +139,9 @@ catalogs:
     oxlint:
       specifier: ^1.95.0
       version: 1.95.0
+    rolldown:
+      specifier: ^1.3.4
+      version: 1.3.4
     ts-morph:
       specifier: ^28.0.0
       version: 28.0.0
@@ -212,6 +215,9 @@ importers:
       '@types/node':
         specifier: catalog:tooling
         version: 24.19.4
+      rolldown:
+        specifier: catalog:tooling
+        version: 1.3.4
       typescript:
         specifier: catalog:tooling
         version: 7.0.2

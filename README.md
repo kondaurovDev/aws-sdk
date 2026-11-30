@@ -122,6 +122,19 @@ program.pipe(Effect.provide(layer({ s3: { region: "eu-central-1" } })))
 
 To use an SDK client you created yourself, provide it directly: `Layer.succeed(s3.S3Client, client)`.
 
+### Bundle size
+
+`layer()` from the index creates every generated client and brings all of them into the bundle. Where size matters, as in AWS Lambda, provide only the clients the function uses:
+
+```typescript
+import { Effect, Layer } from "effect"
+import { s3, sqs } from "./generated/index.js"
+
+program.pipe(Effect.provide(Layer.mergeAll(s3.S3Client.layer(), sqs.SQSClient.layer())))
+```
+
+Bundlers leave the other clients out. The exception is `@aws-sdk/lib-dynamodb`, which does not declare itself free of side effects: when `dynamodb_document` is generated, set `"sideEffects": false` in the `package.json` of your project if that holds for its modules, or import from `./generated/sqs.js` instead of the index.
+
 ### Errors
 
 Each command fails with the exceptions AWS documents for it, as tagged error classes, plus `S3Error` for anything else:

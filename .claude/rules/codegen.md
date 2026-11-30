@@ -12,6 +12,7 @@ paths:
 - It must typecheck in strict projects: the demo and the probe use `exactOptionalPropertyTypes`, `noUncheckedIndexedAccess` and `verbatimModuleSyntax`.
 - A section appears only when the client has it: `paginate`, `waitUntil`, `presign` and their imports are left out otherwise.
 - Top-level names must not collide with SDK exception names, hence the camelCase `s3Exception`.
+- Nothing at the top level may look like a side effect, or an import from the index keeps every client in the bundle: calls carry `PURE`, tables of `Sdk.X` go through `pureTable`. `bundle.test.ts` in the demo checks it with rolldown, stricter than esbuild.
 - Inputs and outputs are never logged: they may contain secrets.
 - `GENERATED_MARKER` is the first line of every file. `writeFiles` deletes stale files that start with it, touches nothing else, and leaves unchanged files alone; changing the marker orphans the files of earlier versions.
 - `examples/demo/src/generated` is not tracked; `pnpm run generate` recreates it.

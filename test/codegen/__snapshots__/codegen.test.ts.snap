@@ -15,7 +15,7 @@ import type * as Scope from "effect/Scope"
 import * as Stream from "effect/Stream"
 
 /** The \`@aws-sdk/client-acme\` client, provided by {@link AcmeClient.layer}. */
-export class AcmeClient extends Context.Service<AcmeClient, Sdk.AcmeClient>()(
+export class AcmeClient extends /* @__PURE__ */ Context.Service<AcmeClient, Sdk.AcmeClient>()(
   "@effect-ak/aws-sdk/AcmeClient"
 ) {
   /** Creates the SDK client; it is destroyed when the scope closes. */
@@ -41,7 +41,7 @@ interface AcmeErrorProps {
 
 /** Base of every Acme error: a tagged error around the SDK exception and its metadata. */
 const acmeException = <Tag extends string>(tag: Tag) =>
-  class extends Data.TaggedError(tag)<AcmeErrorProps> {
+  class extends /* @__PURE__ */ Data.TaggedError(tag)<AcmeErrorProps> {
     /** The SDK marks the exception as retryable: throttling or a transient server error. */
     get isRetryable(): boolean {
       return this.cause.$retryable !== undefined
@@ -66,10 +66,10 @@ const acmeException = <Tag extends string>(tag: Tag) =>
     }
   }
 
-export class AccessDeniedException extends acmeException("AccessDeniedException") {
+export class AccessDeniedException extends /* @__PURE__ */ acmeException("AccessDeniedException") {
   declare readonly cause: Sdk.AccessDeniedException
 }
-export class ThingNotFound extends acmeException("ThingNotFound") {
+export class ThingNotFound extends /* @__PURE__ */ acmeException("ThingNotFound") {
   declare readonly cause: Sdk.ThingNotFound
 }
 
@@ -77,7 +77,7 @@ export class ThingNotFound extends acmeException("ThingNotFound") {
  * Any other Acme service exception: one the SDK does not document for the
  * command, or one unknown to the SDK model. \`code\` names it.
  */
-export class AcmeError extends acmeException("AcmeError") {
+export class AcmeError extends /* @__PURE__ */ acmeException("AcmeError") {
   get code(): string {
     return this.cause.name
   }
@@ -103,10 +103,10 @@ export type AcmeMethodArgs<M extends AcmeMethod, Options = never> = {} extends A
   ? [input?: AcmeMethodInput<M>, ...options: [Options] extends [never] ? [] : [options?: Options]]
   : [input: AcmeMethodInput<M>, ...options: [Options] extends [never] ? [] : [options?: Options]]
 
-const AcmeCommands: { readonly [M in AcmeMethod]: new (input: AcmeMethodInput<M>) => unknown } = {
+const AcmeCommands: { readonly [M in AcmeMethod]: new (input: AcmeMethodInput<M>) => unknown } = /* @__PURE__ */ (() => ({
   get_thing: Sdk.GetThingCommand,
   list_things: Sdk.ListThingsCommand,
-}
+}))()
 
 /** Exception names documented per command; any other one is raised as AcmeError. */
 const AcmeCommandErrors: { readonly [M in AcmeMethod]: ReadonlyArray<string> } = {
@@ -174,9 +174,9 @@ const AcmePaginators: {
     input: AcmeMethodInput<M>,
     ...rest: Array<any>
   ) => AsyncIterable<AcmeMethodOutput<M>>
-} = {
+} = /* @__PURE__ */ (() => ({
   list_things: Sdk.paginateListThings,
-}
+}))()
 
 export interface AcmePaginateOptions {
   /** Items per page, when the command supports a page size */
@@ -255,9 +255,9 @@ interface AcmeWaiterParams {
 
 const AcmeWaiters: {
   readonly [W in AcmeWaiter]: (params: AcmeWaiterParams, input: AcmeWaiterInput<W>) => Promise<unknown>
-} = {
+} = /* @__PURE__ */ (() => ({
   thing_exists: Sdk.waitUntilThingExists,
-}
+}))()
 
 export interface AcmeWaitOptions {
   /** Give up after this long. The SDK polls with backoff in between. */
@@ -267,7 +267,7 @@ export interface AcmeWaitOptions {
 }
 
 /** The awaited state was not reached. */
-export class AcmeWaiterError extends Data.TaggedError("AcmeWaiterError")<{
+export class AcmeWaiterError extends /* @__PURE__ */ Data.TaggedError("AcmeWaiterError")<{
   readonly message: string
   readonly waiter: AcmeWaiter
   /** \`TIMEOUT\` after \`maxWaitTime\`; \`FAILURE\` when a state the waiter cannot recover from was observed */
@@ -364,7 +364,7 @@ import * as Stream from "effect/Stream"
 import { AcmeClient } from "./acme.js"
 
 /** The \`@aws-sdk/lib-acme\` client, provided by {@link AcmeDocumentClient.layer}. */
-export class AcmeDocumentClient extends Context.Service<AcmeDocumentClient, Sdk.AcmeDocumentClient>()(
+export class AcmeDocumentClient extends /* @__PURE__ */ Context.Service<AcmeDocumentClient, Sdk.AcmeDocumentClient>()(
   "@effect-ak/aws-sdk/AcmeDocumentClient"
 ) {
   /** Wraps the AcmeClient from the context. Its lifecycle stays with that client. */
@@ -389,7 +389,7 @@ interface AcmeDocumentErrorProps {
 
 /** Base of every AcmeDocument error: a tagged error around the SDK exception and its metadata. */
 const acmeDocumentException = <Tag extends string>(tag: Tag) =>
-  class extends Data.TaggedError(tag)<AcmeDocumentErrorProps> {
+  class extends /* @__PURE__ */ Data.TaggedError(tag)<AcmeDocumentErrorProps> {
     /** The SDK marks the exception as retryable: throttling or a transient server error. */
     get isRetryable(): boolean {
       return this.cause.$retryable !== undefined
@@ -414,10 +414,10 @@ const acmeDocumentException = <Tag extends string>(tag: Tag) =>
     }
   }
 
-export class AccessDeniedException extends acmeDocumentException("AccessDeniedException") {
+export class AccessDeniedException extends /* @__PURE__ */ acmeDocumentException("AccessDeniedException") {
   declare readonly cause: Base.AccessDeniedException
 }
-export class ThingNotFound extends acmeDocumentException("ThingNotFound") {
+export class ThingNotFound extends /* @__PURE__ */ acmeDocumentException("ThingNotFound") {
   declare readonly cause: Base.ThingNotFound
 }
 
@@ -425,7 +425,7 @@ export class ThingNotFound extends acmeDocumentException("ThingNotFound") {
  * Any other AcmeDocument service exception: one the SDK does not document for the
  * command, or one unknown to the SDK model. \`code\` names it.
  */
-export class AcmeDocumentError extends acmeDocumentException("AcmeDocumentError") {
+export class AcmeDocumentError extends /* @__PURE__ */ acmeDocumentException("AcmeDocumentError") {
   get code(): string {
     return this.cause.name
   }
@@ -451,10 +451,10 @@ export type AcmeDocumentMethodArgs<M extends AcmeDocumentMethod, Options = never
   ? [input?: AcmeDocumentMethodInput<M>, ...options: [Options] extends [never] ? [] : [options?: Options]]
   : [input: AcmeDocumentMethodInput<M>, ...options: [Options] extends [never] ? [] : [options?: Options]]
 
-const AcmeDocumentCommands: { readonly [M in AcmeDocumentMethod]: new (input: AcmeDocumentMethodInput<M>) => unknown } = {
+const AcmeDocumentCommands: { readonly [M in AcmeDocumentMethod]: new (input: AcmeDocumentMethodInput<M>) => unknown } = /* @__PURE__ */ (() => ({
   get: Sdk.GetCommand,
   list: Sdk.ListCommand,
-}
+}))()
 
 /** Exception names documented per command; any other one is raised as AcmeDocumentError. */
 const AcmeDocumentCommandErrors: { readonly [M in AcmeDocumentMethod]: ReadonlyArray<string> } = {
@@ -522,9 +522,9 @@ const AcmeDocumentPaginators: {
     input: AcmeDocumentMethodInput<M>,
     ...rest: Array<any>
   ) => AsyncIterable<AcmeDocumentMethodOutput<M>>
-} = {
+} = /* @__PURE__ */ (() => ({
   list: Sdk.paginateList,
-}
+}))()
 
 export interface AcmeDocumentPaginateOptions {
   /** Items per page, when the command supports a page size */

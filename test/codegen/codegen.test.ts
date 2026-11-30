@@ -104,9 +104,11 @@ describe("renderClient", () => {
   it("generates a tagged error class per modeled exception and a catch-all", () => {
     const code = renderClient(plain, { region: undefined })
     expect(code).toContain(
-      `export class ThingNotFound extends acmeException("ThingNotFound") {\n  declare readonly cause: Sdk.ThingNotFound\n}`
+      `export class ThingNotFound extends /* @__PURE__ */ acmeException("ThingNotFound") {\n  declare readonly cause: Sdk.ThingNotFound\n}`
     )
-    expect(code).toContain(`export class AcmeError extends acmeException("AcmeError")`)
+    expect(code).toContain(
+      `export class AcmeError extends /* @__PURE__ */ acmeException("AcmeError")`
+    )
     expect(code).toContain(
       `export type AcmeErrors = AccessDeniedException | ThingNotFound | AcmeError`
     )

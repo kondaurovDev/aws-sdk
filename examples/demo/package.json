@@ -19,6 +19,7 @@
   "devDependencies": {
     "@effect-ak/aws-sdk": "workspace:*",
     "@types/node": "catalog:tooling",
+    "rolldown": "catalog:tooling",
     "typescript": "catalog:tooling",
     "vitest": "catalog:tooling"
   }

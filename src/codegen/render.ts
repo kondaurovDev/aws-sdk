@@ -30,6 +30,16 @@ const header = (source: string) =>
 const lines = (items: ReadonlyArray<string>, indent: string) =>
   items.map((item) => `${indent}${item}`).join("\n")
 
+/**
+ * Marks a top-level call of the generated code as free of side effects. Without
+ * it bundlers keep the call, and an import from the index keeps every client.
+ */
+const PURE = "/* @__PURE__ */"
+
+/** An object literal of SDK members. Reading `Sdk.X` counts as a side effect for rolldown, hence the function. */
+const pureTable = (entries: ReadonlyArray<string>) =>
+  `${PURE} (() => ({\n${lines(entries, "  ")}\n}))()`
+
 /** `S3Client` -> `S3` */
 const serviceName = (model: SdkModel) => model.clientClassName.slice(0, -"Client".length)
 
@@ -77,7 +87,7 @@ export const renderClient = (model: SdkModel, options: RenderOptions): string =>
 
   const service = model.base
     ? `/** The \`${model.packageName}\` client, provided by {@link ${name}Client.layer}. */
-export class ${name}Client extends Context.Service<${name}Client, Sdk.${model.clientClassName}>()(
+export class ${name}Client extends ${PURE} Context.Service<${name}Client, Sdk.${model.clientClassName}>()(
   "@effect-ak/aws-sdk/${name}Client"
 ) {
   /** Wraps the ${model.base.clientClassName} from the context. Its lifecycle stays with that client. */
@@ -92,7 +102,7 @@ export class ${name}Client extends Context.Service<${name}Client, Sdk.${model.cl
     Layer.effect(${name}Client, ${name}Client.make(config))
 }`
     : `/** The \`${model.packageName}\` client, provided by {@link ${name}Client.layer}. */
-export class ${name}Client extends Context.Service<${name}Client, Sdk.${model.clientClassName}>()(
+export class ${name}Client extends ${PURE} Context.Service<${name}Client, Sdk.${model.clientClassName}>()(
   "@effect-ak/aws-sdk/${name}Client"
 ) {
   /** Creates the SDK client; it is destroyed when the scope closes. */
@@ -119,7 +129,7 @@ interface ${name}ErrorProps {
 
 /** Base of every ${name} error: a tagged error around the SDK exception and its metadata. */
 const ${exception} = <Tag extends string>(tag: Tag) =>
-  class extends Data.TaggedError(tag)<${name}ErrorProps> {
+  class extends ${PURE} Data.TaggedError(tag)<${name}ErrorProps> {
     /** The SDK marks the exception as retryable: throttling or a transient server error. */
     get isRetryable(): boolean {
       return this.cause.$retryable !== undefined
@@ -146,7 +156,7 @@ const ${exception} = <Tag extends string>(tag: Tag) =>
 
 ${model.exceptions
   .map(
-    (error) => `export class ${error} extends ${exception}("${error}") {
+    (error) => `export class ${error} extends ${PURE} ${exception}("${error}") {
   declare readonly cause: ${Errors}.${error}
 }`
   )
@@ -156,7 +166,7 @@ ${model.exceptions
  * Any other ${name} service exception: one the SDK does not document for the
  * command, or one unknown to the SDK model. \`code\` names it.
  */
-export class ${name}Error extends ${exception}("${name}Error") {
+export class ${name}Error extends ${PURE} ${exception}("${name}Error") {
   get code(): string {
     return this.cause.name
   }
@@ -180,12 +190,9 @@ export type ${name}MethodArgs<M extends ${name}Method, Options = never> = {} ext
   ? [input?: ${name}MethodInput<M>, ...options: [Options] extends [never] ? [] : [options?: Options]]
   : [input: ${name}MethodInput<M>, ...options: [Options] extends [never] ? [] : [options?: Options]]
 
-const ${name}Commands: { readonly [M in ${name}Method]: new (input: ${name}MethodInput<M>) => unknown } = {
-${lines(
-  model.commands.map((command) => `${command.method}: Sdk.${command.name}Command,`),
-  "  "
-)}
-}
+const ${name}Commands: { readonly [M in ${name}Method]: new (input: ${name}MethodInput<M>) => unknown } = ${pureTable(
+    model.commands.map((command) => `${command.method}: Sdk.${command.name}Command,`)
+  )}
 
 /** Exception names documented per command; any other one is raised as ${name}Error. */
 const ${name}CommandErrors: { readonly [M in ${name}Method]: ReadonlyArray<string> } = {
@@ -263,12 +270,9 @@ const ${name}Paginators: {
     input: ${name}MethodInput<M>,
     ...rest: Array<any>
   ) => AsyncIterable<${name}MethodOutput<M>>
-} = {
-${lines(
-  model.paginators.map((paginator) => `${paginator.method}: Sdk.${paginator.functionName},`),
-  "  "
-)}
-}
+} = ${pureTable(
+          model.paginators.map((paginator) => `${paginator.method}: Sdk.${paginator.functionName},`)
+        )}
 
 export interface ${name}PaginateOptions {
   /** Items per page, when the command supports a page size */
@@ -358,12 +362,7 @@ interface ${name}WaiterParams {
 
 const ${name}Waiters: {
   readonly [W in ${name}Waiter]: (params: ${name}WaiterParams, input: ${name}WaiterInput<W>) => Promise<unknown>
-} = {
-${lines(
-  model.waiters.map((waiter) => `${waiter.method}: Sdk.${waiter.functionName},`),
-  "  "
-)}
-}
+} = ${pureTable(model.waiters.map((waiter) => `${waiter.method}: Sdk.${waiter.functionName},`))}
 
 export interface ${name}WaitOptions {
   /** Give up after this long. The SDK polls with backoff in between. */
@@ -373,7 +372,7 @@ export interface ${name}WaitOptions {
 }
 
 /** The awaited state was not reached. */
-export class ${name}WaiterError extends Data.TaggedError("${name}WaiterError")<{
+export class ${name}WaiterError extends ${PURE} Data.TaggedError("${name}WaiterError")<{
   readonly message: string
   readonly waiter: ${name}Waiter
   /** \`TIMEOUT\` after \`maxWaitTime\`; \`FAILURE\` when a state the waiter cannot recover from was observed */

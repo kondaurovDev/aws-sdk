@@ -3,7 +3,7 @@ import * as path from "node:path"
 import { describe, expect, it } from "vitest"
 import { Effect, Exit } from "effect"
 
-import { ProjectRoot } from "../config/config.ts"
+import { ProjectRoot } from "../../src/config/config.ts"
 import {
   acmeDocumentSdkFiles,
   acmeSdkFiles,
@@ -12,8 +12,8 @@ import {
   installPackage,
   makeTempDir,
   writeJson
-} from "../testing/fixtures.ts"
-import { generate } from "./generate.ts"
+} from "../fixtures.ts"
+import { generate } from "../../src/cli/generate.ts"
 
 const run = (root: string) => collectLogs(generate.pipe(Effect.provideService(ProjectRoot, root)))
 

@@ -3,9 +3,9 @@ import * as path from "node:path"
 import { describe, expect, it } from "vitest"
 import { Effect, Exit } from "effect"
 
-import { collectLogs, makeTempDir, writeJson, writeTree } from "../testing/fixtures.ts"
-import { ConfigError, loadConfig, ProjectRoot } from "./config.ts"
-import { makeJsonSchema } from "./json-schema.ts"
+import { collectLogs, makeTempDir, writeJson, writeTree } from "../fixtures.ts"
+import { ConfigError, loadConfig, ProjectRoot } from "../../src/config/config.ts"
+import { makeJsonSchema } from "../../src/config/json-schema.ts"
 
 const load = (root: string) => loadConfig.pipe(Effect.provideService(ProjectRoot, root))
 

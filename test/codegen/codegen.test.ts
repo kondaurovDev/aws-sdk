@@ -3,10 +3,10 @@ import * as path from "node:path"
 import { describe, expect, it } from "vitest"
 import { Effect } from "effect"
 
-import type { SdkModel } from "../scan/model.ts"
-import { makeTempDir, writeTree } from "../testing/fixtures.ts"
-import { GENERATED_MARKER, renderClient, renderFiles, renderIndex } from "./render.ts"
-import { writeFiles } from "./write.ts"
+import type { SdkModel } from "../../src/scan/model.ts"
+import { makeTempDir, writeTree } from "../fixtures.ts"
+import { GENERATED_MARKER, renderClient, renderFiles, renderIndex } from "../../src/codegen/render.ts"
+import { writeFiles } from "../../src/codegen/write.ts"
 
 const acme: SdkModel = {
   client: "acme",

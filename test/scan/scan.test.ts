@@ -3,9 +3,9 @@ import { rm } from "node:fs/promises"
 import { describe, expect, it } from "vitest"
 import { Effect } from "effect"
 
-import { installAcmeDocumentSdk, installAcmeSdk, makeTempDir, writeTree } from "../testing/fixtures.ts"
-import type { SdkModel } from "./model.ts"
-import { findPackageDir, ScanError, scanClient, scanDocumentClient } from "./scan.ts"
+import { installAcmeDocumentSdk, installAcmeSdk, makeTempDir, writeTree } from "../fixtures.ts"
+import type { SdkModel } from "../../src/scan/model.ts"
+import { findPackageDir, ScanError, scanClient, scanDocumentClient } from "../../src/scan/scan.ts"
 
 const expectedAcme: SdkModel = {
   client: "acme",

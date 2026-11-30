@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { renderJsDoc, summarizeDocs } from "./docs.ts"
+import { renderJsDoc, summarizeDocs } from "../../src/scan/docs.ts"
 
 describe("summarizeDocs", () => {
   it.each([

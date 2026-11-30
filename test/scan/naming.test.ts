@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { makeMethodName, makeNamespaceName, makeProperPascalCase } from "./naming.ts"
+import { makeMethodName, makeNamespaceName, makeProperPascalCase } from "../../src/scan/naming.ts"
 
 describe("makeProperPascalCase", () => {
   it.each([

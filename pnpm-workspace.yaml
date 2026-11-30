@@ -1,5 +1,5 @@
 packages:
-  - packages/*
+  - .
   - examples/*
 
 # Never auto-(re)install node_modules before run/exec: in CI mode pnpm silently

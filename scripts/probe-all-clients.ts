@@ -19,10 +19,10 @@ const { values: args } = parseArgs({
 })
 
 const repoRoot = path.resolve(import.meta.dirname, "..")
-const cli = path.join(repoRoot, "packages/aws-sdk/dist/cli.mjs")
+const cli = path.join(repoRoot, "dist/cli.mjs")
 const tsc = path.join(repoRoot, "node_modules/.bin/tsc")
 const effectVersion = JSON.parse(
-  readFileSync(path.join(repoRoot, "packages/aws-sdk/node_modules/effect/package.json"), "utf-8")
+  readFileSync(path.join(repoRoot, "node_modules/effect/package.json"), "utf-8")
 ).version as string
 
 const listClients = async (): Promise<Array<string>> => {

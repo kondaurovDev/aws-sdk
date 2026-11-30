@@ -1,6 +1,6 @@
 {
   "name": "@effect-ak/aws-sdk",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "Generates an AWS SDK wrapper for the Effect-ts",
   "keywords": [
     "aws",

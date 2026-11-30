@@ -1,5 +1,11 @@
 # @effect-ak/aws-sdk
 
+## 2.0.1
+
+### Patch Changes
+
+- 6a25bf2: Bundlers leave unused clients out of an import from the generated index. Before, `import { sqs } from "./generated/index.js"` brought every generated client into the bundle. Re-run `gen-aws-sdk` to get it.
+
 ## 2.0.0
 
 ### Major Changes

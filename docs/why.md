@@ -2,6 +2,17 @@
 
 ## How it works
 
+```mermaid
+flowchart LR
+  subgraph generate["When you run gen-aws-sdk"]
+    types["Types of the AWS SDK"] --> tool["gen-aws-sdk"] --> written["src/generated/s3.ts"]
+  end
+  subgraph run["When your app runs"]
+    yours["Your Effect code"] --> generated["src/generated/s3.ts"] --> sdk["AWS SDK client"] --> aws["AWS"]
+  end
+  written -. "same file" .-> generated
+```
+
 `gen-aws-sdk` reads the type declarations of the AWS clients you have installed:
 
 | In the SDK                         | In the generated code        |

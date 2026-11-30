@@ -4,14 +4,19 @@ name: Probe All AWS Clients
 # package, so a change in the SDK's declaration files shows up here before a
 # user hits it.
 on:
+  pull_request:
+    branches: [main]
   schedule:
-    # Mondays 06:00 UTC; run it by hand after changing the scanner or templates
+    # Mondays 06:00 UTC
     - cron: "0 6 * * 1"
   workflow_dispatch:
     inputs:
       version:
         description: "@aws-sdk/client-* version to probe"
         default: latest
+
+permissions:
+  contents: read
 
 jobs:
   probe:
@@ -30,7 +35,34 @@ jobs:
       - name: Build the generator
         run: pnpm run build
 
+      # No `--` before the flags: pnpm would pass it on to the script
       - name: Generate and typecheck every client
-        run: pnpm run probe --version "${{ inputs.version || 'latest' }}"
+        run: pnpm run probe --version "$VERSION"
         env:
+          VERSION: ${{ inputs.version || 'latest' }}
           GITHUB_TOKEN: ${{ github.token }}
+
+  # Nobody watches scheduled runs: keep one open issue while they fail
+  report:
+    name: Report the failure
+    needs: probe
+    if: always() && github.event_name == 'schedule' && needs.probe.result != 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Open an issue or comment on the open one
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TITLE: Scheduled probe of AWS clients fails
+          BODY: "The scheduled probe did not pass: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+        run: |
+          number=$(gh issue list --state open --limit 200 --json number,title \
+            --jq 'map(select(.title == env.TITLE)) | .[0].number // empty')
+          if [ -n "$number" ]; then
+            gh issue comment "$number" --body "$BODY"
+          else
+            gh issue create --title "$TITLE" --body "$BODY"
+          fi

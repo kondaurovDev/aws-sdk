@@ -10,10 +10,10 @@ allowBuilds:
   esbuild: true
 
 catalogs:
-  # Generated code targets this exact Effect release. RC releases still change
-  # APIs between versions, so the generator and the demo move together.
+  # The Effect release the generator is built with and the demo and the probe
+  # check the generated code against.
   effect:
-    effect: 4.0.0-rc.118
+    effect: 4.1.7
   # AWS SDK clients used by the demo (real-world generation input).
   aws:
     "@aws-sdk/client-dynamodb": 3.1137.0

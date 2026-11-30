@@ -124,8 +124,8 @@ catalogs:
       version: 3.1137.0
   effect:
     effect:
-      specifier: 4.0.0-rc.118
-      version: 4.0.0-rc.118
+      specifier: 4.1.7
+      version: 4.1.7
   tooling:
     '@changesets/cli':
       specifier: ^2.31.1
@@ -179,7 +179,7 @@ importers:
         version: 3.1137.0
       effect:
         specifier: catalog:effect
-        version: 4.0.0-rc.118
+        version: 4.1.7
     devDependencies:
       '@effect-ak/aws-sdk':
         specifier: workspace:*
@@ -205,7 +205,7 @@ importers:
         version: 24.19.0
       effect:
         specifier: catalog:effect
-        version: 4.0.0-rc.118
+        version: 4.1.7
       tsdown:
         specifier: catalog:tooling
         version: 0.23.0(typescript@7.0.2)
@@ -1229,8 +1229,8 @@ packages:
       oxc-resolver:
         optional: true
 
-  effect@4.0.0-rc.118:
-    resolution: {integrity: sha512-hxhpCd+swzrtu9lnyPpEFre2ODQzJ9qxgyL1oHIEY8NKnW4PxTbM1XzplMZXiAsLD62HO+KJc41Nqxr9T791ZQ==}
+  effect@4.1.7:
+    resolution: {integrity: sha512-8QUe2XO3auHF5r7+bfIDWxyXlLA0sso4Sia1QYP+vrYA7qb3sq1u2eJmhyXGmKc8yZ+TY2SNxPozeMdyKmWing==}
 
   empathic@2.1.0:
     resolution: {integrity: sha512-AnfC1ATldl49/cvZdLPDjBfrRNwbDO05aibiOtzQu3qtlbJtomNLhF30HEtn/7iBz50dlMECqATo3fG0LrdEgw==}
@@ -2702,7 +2702,7 @@ snapshots:
 
   dts-resolver@3.0.0: {}
 
-  effect@4.0.0-rc.118: {}
+  effect@4.1.7: {}
 
   empathic@2.1.0: {}
 

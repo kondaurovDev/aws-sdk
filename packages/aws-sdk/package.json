@@ -51,7 +51,7 @@
     "ts-morph": "catalog:tooling"
   },
   "peerDependencies": {
-    "effect": "^4.0.0-rc.118"
+    "effect": "^4.0.0"
   },
   "devDependencies": {
     "@types/node": "catalog:tooling",

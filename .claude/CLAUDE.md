@@ -15,6 +15,7 @@ Do not run `changeset version` or `changeset publish` locally. CI/CD handles ver
 - **`test`** — unit tests, laid out like `src`.
 - **`examples/demo`** — a consumer project: generates real clients and checks the output with type-level and runtime tests.
 - **`scripts/probe-all-clients.ts`** — generates and typechecks every published client.
+- **`README.md`** — what it is and how to start, also the npm page; **`docs`** — the rest, a page per task.
 
 Dependency direction: `config` and `scan` know nothing of each other, `codegen` uses the model from `scan`, `cli` uses all three.
 
